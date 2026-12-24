@@ -1,20 +1,14 @@
 # Task list
 
+- [ ] Rename mandelbrot (power 7) to mandelflake, and fix the bookmarks
+- [ ] When we restart a zoom, we should reset the colour palette/gradient
+
 Karatsuba multiplication
 
-- Move to namespace "cg" more things
 - rename real_number to "real_number_generator" or something
-Better conversion API based on concepts & traits
-- high_exponent_real does not depend on high_precision_real and does not include it
-number_traits
 
-numbers library
-- namespace 
-- number_cast_t::number_cast() is wrong as we need to prefix numbers::number_cast which is stupid
 
 - Button to "fix iterations"?
-
-
 
 Glitches:
 - Occasional large black blocks at full size mandelbrot
@@ -34,7 +28,6 @@ Glitches:
 
 # Future ideas
 
-- Build properly on Windows and Windows ARM
 Papercuts:
 - Navigate randomly stops prematurely
 - When we go home, reset the colour gradient, particularly for a zoom in
@@ -43,7 +36,6 @@ Papercuts:
   a. Developer mode
 
 - [ ] Better API for adding new fractals
-- [ ] fractals -> fractools or anything else
 
 Zooming:
 - [ ] When resizing window, copy pixels across

@@ -6,6 +6,8 @@
 #include <QWidget>
 
 #include "AnimatedRenderer.hpp"
+#include "calculation_metrics.hpp"
+#include "calculation_progress.hpp"
 #include "shader.hpp"
 #include "controlpanel.h"
 #include "fractal.hpp"
@@ -15,7 +17,7 @@
 class ViewerWidget : public QWidget, fractals::view_listener {
   Q_OBJECT
   QImage image;
-  QTimer renderingTimer;
+  QTimer renderingTimer; // Reports progress whilst calculating or animating
 
   // We can increase the resolution, perhaps to native screen resolution, but
   // it's slower.
@@ -92,6 +94,7 @@ public slots:
   void renderingFinishedSlot();
 
   void smoothZoomIn();
+  void startProgressUpdates();
   void updateFrame();
 
   void animateToHere();
@@ -111,8 +114,9 @@ public slots:
 
 signals:
   void startCalculating(numbers::radius radius, int maxIterations);
-  void completed(const fractals::calculation_metrics *
-                     metrics); // References silently fail with Qt signals/slots
+  // Pass by value because this is queued from another thread
+  void completed(fractals::calculation_metrics metrics);
+  void progressChanged(fractals::calculation_progress progress);
   void renderingFinishedSignal();
   void fractalChanged(const char *name);
   void shadingChanged(bool);

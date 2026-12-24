@@ -6,6 +6,8 @@
 #include "view_coords.hpp"
 #include <QFile>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QProgressBar>
 #include <cmath>
 #include <iomanip>
 #include <nlohmann/json.hpp>
@@ -17,10 +19,13 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
       fractalsActionGroup(this), zoomSpeedActionGroup(this),
       threadingActionGroup(this) {
   ui->setupUi(this);
+  setupStatusBar();
   connect(ui->centralwidget, &ViewerWidget::startCalculating, this,
           &MainWindow::startCalculating);
   connect(ui->centralwidget, &ViewerWidget::completed, this,
           &MainWindow::completed);
+  connect(ui->centralwidget, &ViewerWidget::progressChanged, this,
+          &MainWindow::progressChanged);
   connect(ui->actionCopy, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::copyCoords);
   connect(ui->actionPaste_coords, &QAction::triggered, ui->centralwidget,
@@ -142,40 +147,106 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
 
 MainWindow::~MainWindow() { delete ui; }
 
+// Sets the text of a fixed-width label. The label only ever gets wider, to
+// avoid clipping unusually long values without the layout moving around.
+static void setFixedText(QLabel *label, const QString &text) {
+  label->setText(text);
+  int width = label->fontMetrics().horizontalAdvance(text);
+  if (width > label->minimumWidth())
+    label->setFixedWidth(width);
+}
+
+static QString formatDepth(double depth) {
+  if (depth < 10000)
+    return QString::number((int)depth);
+  return numbers::to_string(numbers::radius{depth}, 1).c_str();
+}
+
+static QString formatEta(std::optional<double> seconds) {
+  if (!seconds)
+    return "--:--";
+  int s = std::ceil(std::min(*seconds, 99 * 60 + 59.0));
+  return QString("%1:%2")
+      .arg(s / 60, 2, 10, QChar('0'))
+      .arg(s % 60, 2, 10, QChar('0'));
+}
+
+void MainWindow::setupStatusBar() {
+  auto font = ui->statusbar->font();
+  font.setPointSizeF(font.pointSizeF() - 1);
+
+  // The status text is left-aligned and takes up all of the spare width.
+  // Ignore its size hint so that long text can't force the window to be wider.
+  statusLabel = new QLabel("Ready");
+  statusLabel->setFont(font);
+  statusLabel->setContentsMargins(8, 0, 0, 0);
+  statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  ui->statusbar->addWidget(statusLabel, 1);
+
+  // The other sections have a fixed width, and stay on the right.
+  auto addFixedLabel = [&](const char *widestText) {
+    auto *label = new QLabel;
+    label->setFont(font);
+    ui->statusbar->addPermanentWidget(label);
+    label->setFixedWidth(label->fontMetrics().horizontalAdvance(widestText));
+    return label;
+  };
+
+  depthLabel = addFixedLabel("Depth 0.0e0-0.0e0");
+  radiusLabel = addFixedLabel("Radius 0.0e-000");
+
+  progressBar = new QProgressBar;
+  progressBar->setRange(0, 1000);
+  progressBar->setValue(0);
+  progressBar->setTextVisible(false);
+  progressBar->setFixedWidth(120);
+  ui->statusbar->addPermanentWidget(progressBar);
+
+  etaLabel = addFixedLabel("00:00");
+  etaLabel->setText(formatEta({}));
+}
+
 void MainWindow::changeFractal(ChangeFractalAction *src,
                                const fractals::fractal &fractal) {
   ui->centralwidget->changeFractal(fractal);
 }
 
-void MainWindow::startCalculating(numbers::radius d, int iterations) {
-  std::stringstream ss;
 #ifndef NDEBUG
-  ss << "DEBUG BUILD ";
+static const char *const statusPrefix = "DEBUG BUILD ";
+#else
+static const char *const statusPrefix = "";
 #endif
-  ss << "Calculating radius " << std::setprecision(2) << d;
-  ss << " to " << iterations << " iterations";
-  ui->statusbar->showMessage(ss.str().c_str());
+
+void MainWindow::startCalculating(numbers::radius, int) {
+  statusLabel->setText(QString(statusPrefix) + "Rendering");
 }
 
-void MainWindow::completed(const fractals::calculation_metrics *metrics) {
+void MainWindow::progressChanged(fractals::calculation_progress progress) {
+  setFixedText(depthLabel, "Depth " + formatDepth(progress.min_depth) + "-" +
+                               formatDepth(progress.max_depth));
+  setFixedText(radiusLabel,
+               QString("Radius ") +
+                   numbers::to_string(progress.radius, 1).c_str());
+  if (progress.points_total > 0)
+    progressBar->setValue(progressBar->maximum() * progress.points_completed /
+                          progress.points_total);
+  setFixedText(etaLabel, formatEta(estimated_seconds_remaining(progress)));
+}
+
+void MainWindow::completed(fractals::calculation_metrics metrics) {
   std::stringstream ss;
-#ifndef NDEBUG
-  ss << "DEBUG BUILD ";
-#endif
-  ss << "Radius " << std::setprecision(2) << metrics->radius;
-  ss << " completed in " << std::fixed << metrics->render_time_seconds
-     << " seconds, depth " << (int)metrics->min_depth << "-"
-     << (int)metrics->max_depth;
+  ss << statusPrefix << "Completed in " << std::fixed << std::setprecision(2)
+     << metrics.render_time_seconds << " seconds";
 
   // Extra metrics
   if (ui->actionDeveloper_mode->isChecked()) {
     ss << " (skipped "
-       << (100.0 * metrics->average_skipped_iterations /
-           metrics->average_iterations)
+       << (100.0 * metrics.average_skipped_iterations /
+           metrics.average_iterations)
        << "%)";
   }
 
-  ui->statusbar->showMessage(ss.str().c_str());
+  statusLabel->setText(ss.str().c_str());
 }
 
 void MainWindow::openGoToDialog() {

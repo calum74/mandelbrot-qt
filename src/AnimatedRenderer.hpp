@@ -54,6 +54,7 @@ public:
   void set_threading(int);
   void get_depth_range(double&, double&, double&) const;
   bool fully_calculated() const;
+  calculation_progress get_progress() const;
 
   void get_orbit(int x, int y, fractals::displayed_orbit&) const;
 

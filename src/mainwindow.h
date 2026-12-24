@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include "calculation_metrics.hpp"
+#include "calculation_progress.hpp"
 #include "mandelbrot_fwd.hpp"
 #include "view_parameters.hpp"
 #include <QAction>
@@ -11,6 +12,8 @@
 #include <QMainWindow>
 
 class Bookmark;
+class QLabel;
+class QProgressBar;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -35,7 +38,8 @@ public:
 
 public slots:
   void startCalculating(numbers::radius r, int i);
-  void completed(const fractals::calculation_metrics *metrics);
+  void completed(fractals::calculation_metrics metrics);
+  void progressChanged(fractals::calculation_progress progress);
   void openGoToDialog();
   void changeFractal(class ChangeFractalAction *src,
                      const fractals::fractal &fractal);
@@ -64,6 +68,15 @@ private:
   void saveBookmarks();
 
   QFile getBookmarksFile();
+
+  // Status bar sections, owned by the status bar
+  QLabel *statusLabel;
+  QLabel *depthLabel;
+  QLabel *radiusLabel;
+  QProgressBar *progressBar;
+  QLabel *etaLabel;
+
+  void setupStatusBar();
 };
 
 class ChangeFractalAction : public QAction {

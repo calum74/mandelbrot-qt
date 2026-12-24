@@ -30,8 +30,11 @@ ViewerWidget::ViewerWidget(QWidget *parent)
     : QWidget{parent}, renderer(*this), controlPanel(this) {
   setFastAnimation();
 
-  renderingTimer.setSingleShot(true);
+  renderingTimer.setInterval(33ms);
   connect(&renderingTimer, &QTimer::timeout, this, &ViewerWidget::updateFrame);
+  // Emitted on a separate thread, but timers must be started on this thread
+  connect(this, &ViewerWidget::startCalculating, this,
+          &ViewerWidget::startProgressUpdates);
   // Called on a separate thread so we can't just start new work
   connect(this, &ViewerWidget::renderingFinishedSignal, this,
           &ViewerWidget::renderingFinishedSlot);
@@ -45,9 +48,6 @@ ViewerWidget::ViewerWidget(QWidget *parent)
 void ViewerWidget::paintEvent(QPaintEvent *event) { draw(); }
 
 void ViewerWidget::calculate() {
-  // !! Delete this??
-  startCalculating(renderer.radius(), renderer.iterations());
-
   assert(image.width() > 0);
   renderer.calculate_async();
 }
@@ -225,7 +225,7 @@ void ViewerWidget::calculation_finished(
   renderer.update_iterations(metrics);
 
   if (metrics.fully_evaluated)
-    completed(&metrics);
+    completed(metrics);
 }
 
 void ViewerWidget::increaseIterations() {
@@ -401,7 +401,20 @@ void ViewerWidget::zoomIn() {
 
 void ViewerWidget::smoothZoomIn() { renderer.smooth_zoom_in(); }
 
-void ViewerWidget::updateFrame() {}
+void ViewerWidget::startProgressUpdates() {
+  if (!renderingTimer.isActive())
+    renderingTimer.start();
+}
+
+void ViewerWidget::updateFrame() {
+  // Read this first, so that the last update has the final radius
+  bool animating = renderer.is_animating();
+  auto progress = renderer.get_progress();
+  progressChanged(progress);
+
+  if (!progress.calculating && !animating)
+    renderingTimer.stop();
+}
 
 void ViewerWidget::zoomOut() {
   renderer.zoom(2.0, move_x, move_y, false);

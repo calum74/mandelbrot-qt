@@ -203,6 +203,10 @@ bool fractals::AnimatedRenderer::fully_calculated() const {
   return view.fully_calculated();
 }
 
+fractals::calculation_progress fractals::AnimatedRenderer::get_progress() const {
+  return view.get_progress();
+}
+
 void fractals::AnimatedRenderer::get_orbit(int x, int y, displayed_orbit&orbit) const
 {
   std::atomic<bool> stop;
