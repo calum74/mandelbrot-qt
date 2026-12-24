@@ -31,7 +31,11 @@ void fractals::AnimatedRenderer::calculation_finished(
 
   // Update the iterations etc.
   if (metrics.discovered_depth > 0 && metrics.discovered_depth > 250) {
-    view.set_max_iterations(metrics.discovered_depth * 2);
+    int new_iterations = metrics.discovered_depth * 2;
+    // An interrupted calculation can underestimate the depth, so in that case
+    // only ever increase the iterations.
+    if (metrics.fully_evaluated || new_iterations > iterations())
+      view.set_max_iterations(new_iterations);
     colourMap->maybeUpdateRange(metrics.min_depth, metrics.discovered_depth);
   }
 
