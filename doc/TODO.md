@@ -55,7 +55,7 @@ Advanced mode:
 Problems:
 - Use openmp
 Goals for this week:
-- [ ] Invert y axis
+- [x] Invert y axis
 - [ ] Detect loops
 
 Bugs:
