@@ -56,6 +56,7 @@ public:
   void decreaseIterations();
 
   void getCoords(fractals::view_parameters &params) const;
+  QString fractalName() const;
   bool setCoords(const fractals::view_parameters &params);
 
   std::vector<std::pair<std::string, const fractals::fractal &>> listFractals();

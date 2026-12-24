@@ -266,6 +266,10 @@ void ViewerWidget::getCoords(fractals::view_parameters &params) const {
   renderer.colourMap->save(params);
 }
 
+QString ViewerWidget::fractalName() const {
+  return QString::fromStdString(renderer.fractal_name());
+}
+
 bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
   renderer.load(params);
   return true;
@@ -407,12 +411,10 @@ void ViewerWidget::startProgressUpdates() {
 }
 
 void ViewerWidget::updateFrame() {
-  // Read this first, so that the last update has the final radius
-  bool animating = renderer.is_animating();
   auto progress = renderer.get_progress();
   progressChanged(progress);
 
-  if (!progress.calculating && !animating)
+  if (!progress.calculating && !progress.animating)
     renderingTimer.stop();
 }
 

@@ -5,9 +5,11 @@
 #include "ui_mainwindow.h"
 #include "view_coords.hpp"
 #include <QFile>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QProgressBar>
+#include <QStackedWidget>
 #include <cmath>
 #include <iomanip>
 #include <nlohmann/json.hpp>
@@ -177,7 +179,7 @@ void MainWindow::setupStatusBar() {
 
   // The status text is left-aligned and takes up all of the spare width.
   // Ignore its size hint so that long text can't force the window to be wider.
-  statusLabel = new QLabel("Ready");
+  statusLabel = new QLabel;
   statusLabel->setFont(font);
   statusLabel->setContentsMargins(8, 0, 0, 0);
   statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -197,13 +199,33 @@ void MainWindow::setupStatusBar() {
 
   progressBar = new QProgressBar;
   progressBar->setRange(0, 1000);
-  progressBar->setValue(0);
   progressBar->setTextVisible(false);
-  progressBar->setFixedWidth(120);
-  ui->statusbar->addPermanentWidget(progressBar);
 
-  etaLabel = addFixedLabel("00:00");
-  etaLabel->setText(formatEta({}));
+  etaLabel = new QLabel;
+  etaLabel->setFont(font);
+  etaLabel->setFixedWidth(etaLabel->fontMetrics().horizontalAdvance("00:00"));
+
+  progressPage = new QWidget;
+  auto *layout = new QHBoxLayout(progressPage);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(progressBar, 1);
+  layout->addWidget(etaLabel);
+
+  completedLabel = new QLabel;
+  completedLabel->setFont(font);
+  blankPage = new QWidget;
+
+  progressStack = new QStackedWidget;
+  progressStack->addWidget(blankPage);
+  progressStack->addWidget(progressPage);
+  progressStack->addWidget(completedLabel);
+  progressStack->setFixedWidth(completedLabel->fontMetrics().horizontalAdvance(
+      "Completed in 0000.00 seconds"));
+  // Don't let the pages make the status bar taller
+  progressStack->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+  ui->statusbar->addPermanentWidget(progressStack);
+
+  setStatusText();
 }
 
 void MainWindow::changeFractal(ChangeFractalAction *src,
@@ -217,8 +239,23 @@ static const char *const statusPrefix = "DEBUG BUILD ";
 static const char *const statusPrefix = "";
 #endif
 
+void MainWindow::setStatusText(const QString &extra) {
+  // The widget is deleted when the window closes
+  if (ui->centralwidget)
+    statusLabel->setText(statusPrefix + ui->centralwidget->fractalName() +
+                         extra);
+}
+
+void MainWindow::updateProgressStack() {
+  progressStack->setCurrentWidget(animating              ? blankPage
+                                  : calculationCompleted ? completedLabel
+                                                         : progressPage);
+}
+
 void MainWindow::startCalculating(numbers::radius, int) {
-  statusLabel->setText(QString(statusPrefix) + "Rendering");
+  // The next progressChanged() updates the progress section
+  calculationCompleted = false;
+  setStatusText();
 }
 
 void MainWindow::progressChanged(fractals::calculation_progress progress) {
@@ -230,23 +267,26 @@ void MainWindow::progressChanged(fractals::calculation_progress progress) {
   if (progress.points_total > 0)
     progressBar->setValue(progressBar->maximum() * progress.points_completed /
                           progress.points_total);
-  setFixedText(etaLabel, formatEta(estimated_seconds_remaining(progress)));
+  etaLabel->setText(formatEta(estimated_seconds_remaining(progress)));
+
+  animating = progress.animating;
+  updateProgressStack();
 }
 
 void MainWindow::completed(fractals::calculation_metrics metrics) {
-  std::stringstream ss;
-  ss << statusPrefix << "Completed in " << std::fixed << std::setprecision(2)
-     << metrics.render_time_seconds << " seconds";
+  completedLabel->setText(
+      QString("Completed in %1 seconds")
+          .arg(metrics.render_time_seconds, 0, 'f', 2));
+  calculationCompleted = true;
+  updateProgressStack();
 
   // Extra metrics
   if (ui->actionDeveloper_mode->isChecked()) {
-    ss << " (skipped "
-       << (100.0 * metrics.average_skipped_iterations /
-           metrics.average_iterations)
-       << "%)";
+    setStatusText(QString(" (skipped %1%)")
+                      .arg(100.0 * metrics.average_skipped_iterations /
+                               metrics.average_iterations,
+                           0, 'f', 2));
   }
-
-  statusLabel->setText(ss.str().c_str());
 }
 
 void MainWindow::openGoToDialog() {

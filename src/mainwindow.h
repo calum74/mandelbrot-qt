@@ -14,6 +14,7 @@
 class Bookmark;
 class QLabel;
 class QProgressBar;
+class QStackedWidget;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -73,10 +74,20 @@ private:
   QLabel *statusLabel;
   QLabel *depthLabel;
   QLabel *radiusLabel;
+  // Shows one of: nothing, the progress bar and ETA, or the completed text
+  QStackedWidget *progressStack;
+  QWidget *blankPage;
+  QWidget *progressPage;
   QProgressBar *progressBar;
   QLabel *etaLabel;
+  QLabel *completedLabel;
+
+  bool animating = false;
+  bool calculationCompleted = false;
 
   void setupStatusBar();
+  void setStatusText(const QString &extra = {});
+  void updateProgressStack();
 };
 
 class ChangeFractalAction : public QAction {
