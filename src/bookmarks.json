@@ -331,7 +331,7 @@
     "Re": "-0.6012010490395554613697347682504376054277273277310507302416782107691884526436"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 19,
     "Gradient": 812.2288859929495,
     "Im": "0.425343923263658910436944958540",
@@ -421,7 +421,7 @@
     "Re": "-1.3940723208675479076924018"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 147,
     "Gradient": 65.36296195958708,
     "Im": "0.6278138819",
@@ -431,7 +431,7 @@
     "Re": "-0.5044812962"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 151,
     "Gradient": 5400.044886708624,
     "Im": "0.53687879064",
@@ -441,7 +441,7 @@
     "Re": "-0.30997130941"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 151,
     "Gradient": 5400.044886708624,
     "Im": "0.5368787755811",
@@ -451,7 +451,7 @@
     "Re": "-0.3099713108553"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 151,
     "Gradient": 5400.044886708624,
     "Im": "0.53687877544692",
@@ -461,7 +461,7 @@
     "Re": "-0.30997131031360"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 160,
     "Gradient": 125.24097946318167,
     "Im": "0.564298230516405103726782",
@@ -491,7 +491,7 @@
     "Re": "-1.942476359372"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 151,
     "Gradient": 5400.044886708624,
     "Im": "0.53687879064",
@@ -501,7 +501,7 @@
     "Re": "-0.30997130941"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 160,
     "Gradient": 125.24097946318167,
     "Im": "0.56429823051640510371137",
@@ -531,7 +531,7 @@
     "Re": "-1.766412467954338982044252105996026430662116620407596"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 160,
     "Gradient": 125.24097946318167,
     "Im": "0.56429823051640510372593625700",
@@ -541,7 +541,7 @@
     "Re": "-0.72146507425912470680959937061"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 174,
     "Gradient": 7063.47146322991,
     "Im": "0.5642982305164051037259362606853393",
@@ -611,7 +611,7 @@
     "Re": "-0.7494795"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 160,
     "Gradient": 20.0,
     "Im": "0.741672968831729770020403284348090371",
@@ -831,7 +831,7 @@
     "Re": "-1.747864216345985423835544235494167146858159926722989141477"
 },
 {
-    "Algorithm": "Mandelflake (power 7)",
+    "Algorithm": "Mandelbrot (power 7)",
     "Colour": 151,
     "Gradient": 219.40707286273332,
     "Im": "0.582143912",
