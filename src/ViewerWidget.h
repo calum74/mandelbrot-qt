@@ -6,10 +6,12 @@
 #include <QWidget>
 
 #include "AnimatedRenderer.hpp"
+#include "BackgroundTask.hpp"
 #include "calculation_metrics.hpp"
 #include "calculation_progress.hpp"
 #include "shader.hpp"
 #include "controlpanel.h"
+#include "displayed_orbit.hpp"
 #include "fractal.hpp"
 #include "registry.hpp"
 #include "view_coords.hpp"
@@ -26,7 +28,7 @@ class ViewerWidget : public QWidget, fractals::view_listener {
   fractals::AnimatedRenderer renderer;
 
   // Track the previous position of the mouse cursor
-  int press_x, press_y, move_x, move_y, start_x, start_y;
+  int press_x, press_y, move_x = 0, move_y = 0, start_x, start_y;
   bool release_can_start_zooming;
   bool pending_resize;
 
@@ -40,6 +42,15 @@ class ViewerWidget : public QWidget, fractals::view_listener {
 
   bool show_orbits = false;
   fractals::displayed_orbit current_orbit;
+
+  // Calculates `current_orbit` in the background
+  void updateOrbit();
+
+  // The view being searched for a center, if any
+  std::optional<fractals::view_coords> center_search;
+
+  // These are separate so that a slow search doesn't hold up the orbits
+  BackgroundTask orbit_task, center_task;
 
 public:
   explicit ViewerWidget(QWidget *parent = nullptr);

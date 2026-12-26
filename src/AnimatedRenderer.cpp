@@ -75,8 +75,9 @@ void fractals::AnimatedRenderer::smooth_zoom_in() {
   view.smooth_zoom_at_cursor(move_x, move_y);
 }
 
-void fractals::AnimatedRenderer::zoom_at_rotational_center() {
-  view.zoom_at_rotational_center();
+bool fractals::AnimatedRenderer::zoom_to(const view_coords &from,
+                                         const view_coords &center) {
+  return view.zoom_to(from, center);
 }
 
 void fractals::AnimatedRenderer::set_animation_speed(
@@ -213,10 +214,4 @@ bool fractals::AnimatedRenderer::fully_calculated() const {
 
 fractals::calculation_progress fractals::AnimatedRenderer::get_progress() const {
   return view.get_progress();
-}
-
-void fractals::AnimatedRenderer::get_orbit(int x, int y, displayed_orbit&orbit) const
-{
-  std::atomic<bool> stop;
-  view.get_orbit(x, y, orbit, stop);
 }

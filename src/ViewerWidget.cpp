@@ -17,6 +17,7 @@
 #include "json.hpp"
 #include "mandelbrot.hpp"
 #include "nlohmann/json.hpp"
+#include "rotational_center.hpp"
 #include "view_parameters.hpp"
 
 #include <filesystem>
@@ -27,7 +28,8 @@
 using namespace std::literals::chrono_literals;
 
 ViewerWidget::ViewerWidget(QWidget *parent)
-    : QWidget{parent}, renderer(*this), controlPanel(this) {
+    : QWidget{parent}, renderer(*this), controlPanel(this),
+      orbit_task(this), center_task(this) {
   setFastAnimation();
 
   renderingTimer.setInterval(33ms);
@@ -172,11 +174,8 @@ void ViewerWidget::mouseMoveEvent(QMouseEvent *event) {
 
   renderer.set_cursor(move_x, move_y);
 
-  if(show_orbits)
-  {
-    renderer.get_orbit(x,y, current_orbit);
-    QWidget::update();
-  }
+  if (show_orbits)
+    updateOrbit();
 }
 
 void ViewerWidget::autoZoom() { renderer.auto_navigate(); }
@@ -405,11 +404,58 @@ void ViewerWidget::zoomIn() {
 
 void ViewerWidget::smoothZoomIn() { renderer.smooth_zoom_in(); }
 
-void ViewerWidget::center() { renderer.zoom_at_rotational_center(); }
+void ViewerWidget::center() {
+  fractals::view_coords coords;
+  renderer.view.copy_coords(coords, true);
+
+  // Don't restart the search if the key is held down
+  if (center_search && center_search->x == coords.x &&
+      center_search->y == coords.y && center_search->r == coords.r)
+    return;
+
+  center_task.cancel();
+  center_search = coords;
+  center_task.submit([this, coords, power = renderer.view.get_fractal_power()](
+                         std::atomic<bool> &stop) {
+    auto center = fractals::find_rotational_center(coords, power, stop);
+    return [this, coords, power, center] {
+      center_search.reset();
+      // Does nothing if the view has changed in the meantime
+      if (center && power == renderer.view.get_fractal_power())
+        renderer.zoom_to(coords, *center);
+    };
+  });
+}
+
+void ViewerWidget::updateOrbit() {
+  // If the view is changing right now, then we'll be called again when the new
+  // calculation starts.
+  fractals::view_coords coords;
+  if (!renderer.view.copy_coords(coords, false))
+    return;
+
+  // Let the current orbit finish, otherwise slow orbits would never be
+  // displayed while the mouse is moving.
+  orbit_task.submit([this, coords, power = renderer.view.get_fractal_power(),
+                     w = renderer.view.width(), h = renderer.view.height(),
+                     x = move_x, y = move_y](std::atomic<bool> &stop) {
+    auto orbit = fractals::calculate_orbit(coords, power, w, h, x, y, stop);
+    return [this, orbit = std::move(orbit)] {
+      current_orbit = orbit;
+      QWidget::update();
+    };
+  });
+}
 
 void ViewerWidget::startProgressUpdates() {
   if (!renderingTimer.isActive())
     renderingTimer.start();
+
+  if (show_orbits) {
+    // The view has changed, so the orbit is out of date
+    orbit_task.cancel();
+    updateOrbit();
+  }
 }
 
 void ViewerWidget::updateFrame() {
@@ -508,14 +554,11 @@ void ViewerWidget::animation_finished(
 void ViewerWidget::showOrbits(bool checked) {
   show_orbits = checked;
 
-  if(show_orbits)
-  {
-    renderer.get_orbit(move_x, move_y, current_orbit);
-  }
-  else
-  {
+  if (show_orbits) {
+    updateOrbit();
+  } else {
+    orbit_task.cancel();
     current_orbit.clear();
+    QWidget::update();
   }
-
-  QWidget::update();
 }

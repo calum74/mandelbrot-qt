@@ -20,6 +20,7 @@ set(PROJECT_SOURCES
         addbookmark.ui
         AnimatedRenderer.hpp
         AnimatedRenderer.cpp
+        BackgroundTask.hpp
         ViewerWidget.h
         ViewerWidget.cpp
         Fractals.cpp
