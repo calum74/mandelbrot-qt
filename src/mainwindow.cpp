@@ -119,8 +119,12 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
   threadingActionGroup.addAction(ui->actionMax_threads);
   threadingActionGroup.addAction(ui->actionSingle_threaded);
 
+#ifndef Q_OS_MACOS
+  // On macOS this would replace the Dock icon with the raw square image. The
+  // bundle icon (icon.icns) is used instead, which macOS masks correctly.
   QIcon icon(":/new/prefix1/icon.ico");
   QApplication::setWindowIcon(icon);
+#endif
 
   initialBookmarksMenuSize = ui->menuBookmarks_2->actions().size();
 
