@@ -8,7 +8,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 
 include_directories(../mandelbrot/include)
 include_directories(../json/include)
-link_libraries(extra_fractals)
+link_libraries(mandelbrot)
 
 set(PROJECT_SOURCES
         main.cpp
@@ -18,16 +18,11 @@ set(PROJECT_SOURCES
         addbookmark.h
         addbookmark.cpp
         addbookmark.ui
-        AnimatedRenderer.hpp
-        AnimatedRenderer.cpp
         BackgroundTask.hpp
         ViewerWidget.h
         ViewerWidget.cpp
-        Fractals.cpp
         gotodialog.h
         gotodialog.cpp
-        registry.hpp
-        registry.cpp
         json.cpp
         json.hpp
 )

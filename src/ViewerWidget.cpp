@@ -24,6 +24,7 @@
 #include <iomanip>
 #include <iostream>
 #include <thread>
+#include <vector>
 
 using namespace std::literals::chrono_literals;
 
@@ -58,35 +59,14 @@ void ViewerWidget::draw() {
   pending_redraw = 0;
   QPainter painter(this);
 
-  auto &colourMap = *renderer.colourMap;
-
   std::uint32_t *image_data = (std::uint32_t *)image.bits();
-  auto &values = renderer.view.values();
   bool render_shadows = renderer.fully_calculated();
 
+  std::vector<fractals::RGB> row(image.width());
   for (int j = 0; j < image.height(); ++j) {
-    for (int i = 0; i < image.width(); ++i) {
-      int delta = 1;
-      auto &pixel = values(i, j);
-      auto &p2 = i + delta < image.width() ? values(i + delta, j)
-                                           : values(i - delta, j);
-      auto &p3 = j + delta < image.height()
-                     ? values(i, j + delta)
-                     : values(i, j - delta);
-      if (render_shadows) {
-        double dx = i + delta < image.width()
-                        ? p2.value - values(i, j).value
-                        : values(i, j).value - p2.value;
-        double dy = j + delta < image.height()
-                        ? p3.value - values(i, j).value
-                        : values(i, j).value - p3.value;
-        image_data[j * image.width() + i] =
-            0xff000000 | colourMap(pixel.value, dx, dy);
-      } else {
-        image_data[j * image.width() + i] =
-            0xff000000 | colourMap(values(i, j).value);
-      }
-    }
+    renderer.get_colours(j, render_shadows, row.data());
+    for (int i = 0; i < image.width(); ++i)
+      image_data[j * image.width() + i] = 0xff000000 | row[i];
   }
 
   painter.drawImage(this->rect(), image);
@@ -275,14 +255,14 @@ bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
 }
 
 void ViewerWidget::recolourPalette() {
-  renderer.colourMap->randomize();
+  renderer.recolour_palette();
   updateColourControls();
   QWidget::update();
 }
 
 void ViewerWidget::resetCurrentFractal() {
   renderer.set_coords(renderer.initial_coords());
-  renderer.colourMap->resetGradient();
+  renderer.reset_palette();
   updateColourControls();
 }
 
@@ -349,12 +329,7 @@ void ViewerWidget::saveToFile(const QString &image_filename) {
 }
 
 void ViewerWidget::scalePalette() {
-  double min, p, max;
-  renderer.get_depth_range(min, p, max);
-  if (p > 0)
-    renderer.colourMap->setRange(min, p);
-  else if (max > 0)
-    renderer.colourMap->setRange(min, max);
+  renderer.scale_palette();
   updateColourControls();
   QWidget::update();
 }

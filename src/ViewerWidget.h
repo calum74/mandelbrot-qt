@@ -5,7 +5,7 @@
 #include <QTimer>
 #include <QWidget>
 
-#include "AnimatedRenderer.hpp"
+#include "animated_renderer.hpp"
 #include "BackgroundTask.hpp"
 #include "calculation_metrics.hpp"
 #include "calculation_progress.hpp"
