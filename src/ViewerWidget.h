@@ -95,6 +95,7 @@ public slots:
   void renderingFinishedSlot();
 
   void smoothZoomIn();
+  void center();
   void startProgressUpdates();
   void updateFrame();
 

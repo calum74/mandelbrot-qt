@@ -18,6 +18,7 @@ The menus contain other useful options:
 
 * `R` to recolour the palette, if you want to see the image using different colours, or if the current colour scheme does not work well.
 * `E` to enhance the palette to increase the contrast based on the number of iterations in the current image. When you zoom out again, you might need to hit `E` again
+* `F` to find the Mandelbrot at the center of a rotationally symmetric image: this centers the image on it, and zooms in. This does nothing if there isn't one.
 * To save an image, use copy and paste, or hit `S` to perform a quick-save of the current image to your desktop. There is no option to change the resolution, but you can resize the window.
 * To see the current coordinates, select "Go to..." from the menus, which tells you your current coords and allows you to set them.
 

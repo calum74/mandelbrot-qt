@@ -80,6 +80,8 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
           &ViewerWidget::smoothZoomIn);
   connect(ui->actionZoom_out, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::zoomOut);
+  connect(ui->actionCenter, &QAction::triggered, ui->centralwidget,
+          &ViewerWidget::center);
   connect(ui->actionAutozoom, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::autoZoom);
   connect(ui->actionZoom_continuously, &QAction::triggered, ui->centralwidget,

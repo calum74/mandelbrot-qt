@@ -81,6 +81,7 @@
     <addaction name="actionHome"/>
     <addaction name="actionZoom_in"/>
     <addaction name="actionZoom_out"/>
+    <addaction name="actionCenter"/>
     <addaction name="separator"/>
     <addaction name="actionGoTo"/>
     <addaction name="actionAutozoom"/>
@@ -280,10 +281,10 @@
   </action>
   <action name="actionCenter">
    <property name="text">
-    <string>Center</string>
+    <string>Find Mandelbrot</string>
    </property>
    <property name="shortcut">
-    <string>C</string>
+    <string>F</string>
    </property>
   </action>
   <action name="actionAutozoom">

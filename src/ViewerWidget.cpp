@@ -405,6 +405,8 @@ void ViewerWidget::zoomIn() {
 
 void ViewerWidget::smoothZoomIn() { renderer.smooth_zoom_in(); }
 
+void ViewerWidget::center() { renderer.zoom_at_rotational_center(); }
+
 void ViewerWidget::startProgressUpdates() {
   if (!renderingTimer.isActive())
     renderingTimer.start();

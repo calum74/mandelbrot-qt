@@ -75,6 +75,10 @@ void fractals::AnimatedRenderer::smooth_zoom_in() {
   view.smooth_zoom_at_cursor(move_x, move_y);
 }
 
+void fractals::AnimatedRenderer::zoom_at_rotational_center() {
+  view.zoom_at_rotational_center();
+}
+
 void fractals::AnimatedRenderer::set_animation_speed(
     std::chrono::duration<double> speed, bool fixedSpeed) {
   view.wait_for_completion = !fixedSpeed;

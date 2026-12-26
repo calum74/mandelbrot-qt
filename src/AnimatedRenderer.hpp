@@ -23,6 +23,7 @@ public:
   void animate_to_here();
   void zoom_at_cursor();
   void smooth_zoom_in();
+  void zoom_at_rotational_center();
   void discovered_depth(const calculation_metrics &metrics);
 
   // fixedSpeed means that we don't wait for rendering to complete
