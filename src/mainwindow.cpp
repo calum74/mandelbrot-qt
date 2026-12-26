@@ -57,6 +57,9 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
   connect(ui->actionSingle_threaded, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::singleThreaded);
 
+  connect(ui->actionUse_symmetry, &QAction::triggered, ui->centralwidget,
+          &ViewerWidget::enableSymmetry);
+
   connect(ui->actionOversampling, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::enableOversampling);
   connect(ui->actionAutomatic_gradient, &QAction::triggered, ui->centralwidget,
@@ -288,10 +291,13 @@ void MainWindow::completed(fractals::calculation_metrics metrics) {
 
   // Extra metrics
   if (ui->actionDeveloper_mode->isChecked()) {
-    setStatusText(QString(" (skipped %1%)")
+    setStatusText(QString(" (skipped %1%, copied %2%)")
                       .arg(100.0 * metrics.average_skipped_iterations /
                                metrics.average_iterations,
-                           0, 'f', 2));
+                           0, 'f', 2)
+                      .arg(100.0 * metrics.points_copied /
+                               std::max<double>(metrics.points_calculated, 1),
+                           0, 'f', 0));
   }
 }
 

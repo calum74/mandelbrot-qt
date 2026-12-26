@@ -58,6 +58,7 @@
     <addaction name="actionSingle_threaded"/>
     <addaction name="actionMultithreading"/>
     <addaction name="actionMax_threads"/>
+    <addaction name="actionUse_symmetry"/>
     <addaction name="separator"/>
     <addaction name="actionShading"/>
     <addaction name="actionAutomatic_gradient"/>
@@ -325,6 +326,17 @@
    </property>
    <property name="text">
     <string>Fast animation</string>
+   </property>
+  </action>
+  <action name="actionUse_symmetry">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Use symmetry</string>
    </property>
   </action>
   <action name="actionSingle_threaded">

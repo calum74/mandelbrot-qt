@@ -491,6 +491,10 @@ void ViewerWidget::enableAutoGradient(bool checked) {
   QWidget::update();
 }
 
+void ViewerWidget::enableSymmetry(bool checked) {
+  renderer.enable_symmetry(checked);
+}
+
 void ViewerWidget::enableShading(bool checked) {
   auto &colourMap = *renderer.colourMap;
   fractals::shader_parameters params;
