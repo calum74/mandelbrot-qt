@@ -15,6 +15,7 @@
 #include "fractal.hpp"
 #include "registry.hpp"
 #include "view_coords.hpp"
+#include "view_parameters.hpp"
 
 class ViewerWidget : public QWidget, fractals::view_listener {
   Q_OBJECT
@@ -45,6 +46,17 @@ class ViewerWidget : public QWidget, fractals::view_listener {
 
   // Calculates `current_orbit` in the background
   void updateOrbit();
+
+  // The view most recently reported by viewChanged()
+  std::optional<fractals::view_coords> reported_coords;
+  fractals::shader_parameters reported_shader;
+
+  // Calls viewChanged() if needed. Returns false if the view is busy, in which
+  // case try again later.
+  bool reportView();
+
+  // Makes sure that updateFrame() will be called
+  void scheduleUpdate();
 
   // The view being searched for a center, if any
   std::optional<fractals::view_coords> center_search;
@@ -131,6 +143,8 @@ signals:
   // Pass by value because this is queued from another thread
   void completed(fractals::calculation_metrics metrics);
   void progressChanged(fractals::calculation_progress progress);
+  // The position or colours have changed
+  void viewChanged(const fractals::view_parameters &params);
   void renderingFinishedSignal();
   void fractalChanged(const char *name);
   void shadingChanged(bool);

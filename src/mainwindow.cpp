@@ -302,14 +302,30 @@ void MainWindow::completed(fractals::calculation_metrics metrics) {
 }
 
 void MainWindow::openGoToDialog() {
-  GoToDialog dialog;
-  fractals::view_parameters params;
-  ui->centralwidget->getCoords(params);
-  dialog.setCoords(params);
-  if (dialog.exec()) {
-    dialog.getCoords(params);
-    ui->centralwidget->setCoords(params);
+  if (!goToDialog) {
+    goToDialog = new GoToDialog(this);
+    goToDialog->setAttribute(Qt::WA_DeleteOnClose);
+
+    auto showCoords = [this] {
+      fractals::view_parameters params;
+      ui->centralwidget->getCoords(params);
+      goToDialog->setCoords(params);
+    };
+    connect(ui->centralwidget, &ViewerWidget::viewChanged, goToDialog,
+            &GoToDialog::setCoords);
+    connect(goToDialog, &GoToDialog::applied, this, [this, showCoords] {
+      fractals::view_parameters params;
+      ui->centralwidget->getCoords(params);
+      goToDialog->getCoords(params);
+      ui->centralwidget->setCoords(params);
+      showCoords();
+    });
+    showCoords();
   }
+
+  goToDialog->show();
+  goToDialog->raise();
+  goToDialog->activateWindow();
 }
 
 ChangeFractalAction::ChangeFractalAction(const char *name,
@@ -426,6 +442,7 @@ void MainWindow::newWindow() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *) {
+  delete goToDialog; // Uses the central widget
   delete ui->centralwidget;
   ui->centralwidget = 0;
 }

@@ -10,8 +10,10 @@
 #include <QEvent>
 #include <QFile>
 #include <QMainWindow>
+#include <QPointer>
 
 class Bookmark;
+class GoToDialog;
 class QLabel;
 class QProgressBar;
 class QStackedWidget;
@@ -54,6 +56,7 @@ public slots:
 
 private:
   Ui::MainWindow *ui;
+  QPointer<GoToDialog> goToDialog; // Null unless the dialog is open
   QActionGroup fractalsActionGroup;
   QActionGroup zoomSpeedActionGroup;
   QActionGroup threadingActionGroup;

@@ -4,6 +4,7 @@
 #include <QClipboard>
 #include <QFileDialog>
 #include <QImage>
+#include <QMetaMethod>
 #include <QMimeData>
 #include <QMoveEvent>
 #include <QPainter>
@@ -38,6 +39,8 @@ ViewerWidget::ViewerWidget(QWidget *parent)
   // Emitted on a separate thread, but timers must be started on this thread
   connect(this, &ViewerWidget::startCalculating, this,
           &ViewerWidget::startProgressUpdates);
+  // The number of iterations can change at the end of a calculation
+  connect(this, &ViewerWidget::completed, this, &ViewerWidget::scheduleUpdate);
   // Called on a separate thread so we can't just start new work
   connect(this, &ViewerWidget::renderingFinishedSignal, this,
           &ViewerWidget::renderingFinishedSlot);
@@ -241,7 +244,11 @@ void ViewerWidget::copyCoords() {
 }
 
 void ViewerWidget::getCoords(fractals::view_parameters &params) const {
-  renderer.save(params);
+  // An animation could be changing the coordinates on another thread
+  fractals::view_coords coords;
+  renderer.view.copy_coords(coords, true);
+  coords.write(params);
+  params.algorithm = renderer.fractal_name();
   renderer.colourMap->save(params);
 }
 
@@ -250,13 +257,34 @@ QString ViewerWidget::fractalName() const {
 }
 
 bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
+  // Otherwise the animation would carry on from the new position
+  if (renderer.get_progress().animating)
+    renderer.cancel_animations();
+
+  // The text is rounded, so keep the exact values of any coordinates that
+  // haven't changed. Otherwise the view would drift each time.
+  fractals::view_coords current;
+  renderer.view.copy_coords(current, true);
+  fractals::view_parameters current_params;
+  current.write(current_params);
+
   renderer.load(params);
+
+  fractals::view_coords coords = params;
+  if (params.x == current_params.x)
+    coords.x = current.x;
+  if (params.y == current_params.y)
+    coords.y = current.y;
+  if (params.r == current_params.r)
+    coords.r = current.r;
+  renderer.set_coords(coords);
   return true;
 }
 
 void ViewerWidget::recolourPalette() {
   renderer.recolour_palette();
   updateColourControls();
+  scheduleUpdate();
   QWidget::update();
 }
 
@@ -331,6 +359,7 @@ void ViewerWidget::saveToFile(const QString &image_filename) {
 void ViewerWidget::scalePalette() {
   renderer.scale_palette();
   updateColourControls();
+  scheduleUpdate();
   QWidget::update();
 }
 
@@ -422,9 +451,44 @@ void ViewerWidget::updateOrbit() {
   });
 }
 
-void ViewerWidget::startProgressUpdates() {
+void ViewerWidget::scheduleUpdate() {
   if (!renderingTimer.isActive())
     renderingTimer.start();
+}
+
+bool ViewerWidget::reportView() {
+  // Formatting the coordinates is slow, so only do this if it's being used
+  if (!isSignalConnected(QMetaMethod::fromSignal(&ViewerWidget::viewChanged)))
+    return true;
+
+  // Don't hold up the GUI if an animation step is just starting
+  fractals::view_coords coords;
+  if (!renderer.view.copy_coords(coords, false))
+    return false;
+
+  fractals::shader_parameters shader;
+  renderer.colourMap->getParameters(shader);
+
+  if (reported_coords && reported_coords->x == coords.x &&
+      reported_coords->y == coords.y && reported_coords->r == coords.r &&
+      reported_coords->max_iterations == coords.max_iterations &&
+      reported_shader.colour_scheme == shader.colour_scheme &&
+      reported_shader.colour_gradient == shader.colour_gradient)
+    return true;
+
+  reported_coords = coords;
+  reported_shader = shader;
+
+  fractals::view_parameters params;
+  coords.write(params);
+  params.algorithm = renderer.fractal_name();
+  params.shader = shader;
+  viewChanged(params);
+  return true;
+}
+
+void ViewerWidget::startProgressUpdates() {
+  scheduleUpdate();
 
   if (show_orbits) {
     // The view has changed, so the orbit is out of date
@@ -437,7 +501,7 @@ void ViewerWidget::updateFrame() {
   auto progress = renderer.get_progress();
   progressChanged(progress);
 
-  if (!progress.calculating && !progress.animating)
+  if (reportView() && !progress.calculating && !progress.animating)
     renderingTimer.stop();
 }
 
@@ -515,6 +579,7 @@ void ViewerWidget::shadingParametersChanged(
     const fractals::shader_parameters *params) {
   renderer.colourMap->setParameters(*params);
   shadingChanged(params->shading);
+  scheduleUpdate();
   QWidget::update();
 }
 
