@@ -49,6 +49,7 @@ jobs:
             qt_version: 6.9.3
             cpack: DragNDrop
             extension: dmg
+            cmake_args: -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
         exclude:
           - os: windows-latest
             c_compiler: gcc
@@ -90,6 +91,7 @@ jobs:
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        ${{ matrix.cmake_args }}
         -S ${{ github.workspace }}
 
     - name: Build
