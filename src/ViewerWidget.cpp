@@ -111,7 +111,7 @@ void ViewerWidget::doResize(int w, int h) {
   h *= imageScale;
 
   // Should stop the current calculation
-  renderer.resize(w, h);
+  renderer.resize(w, h, 1.0, int(imageScale));
 
   image = QImage(w, h, QImage::Format_RGB32);
   pending_resize = false;
