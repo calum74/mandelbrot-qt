@@ -96,7 +96,7 @@
     <rect>
      <x>10</x>
      <y>290</y>
-     <width>201</width>
+     <width>106</width>
      <height>16</height>
     </rect>
    </property>
@@ -109,7 +109,7 @@
     <rect>
      <x>10</x>
      <y>310</y>
-     <width>111</width>
+     <width>106</width>
      <height>31</height>
     </rect>
    </property>
@@ -117,9 +117,9 @@
   <widget class="QTextEdit" name="colour">
    <property name="geometry">
     <rect>
-     <x>140</x>
+     <x>125</x>
      <y>310</y>
-     <width>111</width>
+     <width>106</width>
      <height>31</height>
     </rect>
    </property>
@@ -127,9 +127,9 @@
   <widget class="QTextEdit" name="gradient">
    <property name="geometry">
     <rect>
-     <x>270</x>
+     <x>240</x>
      <y>310</y>
-     <width>111</width>
+     <width>106</width>
      <height>31</height>
     </rect>
    </property>
@@ -137,9 +137,9 @@
   <widget class="QLabel" name="label_5">
    <property name="geometry">
     <rect>
-     <x>140</x>
+     <x>125</x>
      <y>290</y>
-     <width>58</width>
+     <width>106</width>
      <height>16</height>
     </rect>
    </property>
@@ -150,14 +150,37 @@
   <widget class="QLabel" name="label_6">
    <property name="geometry">
     <rect>
-     <x>270</x>
+     <x>240</x>
      <y>290</y>
-     <width>58</width>
+     <width>106</width>
      <height>16</height>
     </rect>
    </property>
    <property name="text">
     <string>Gradient</string>
+   </property>
+  </widget>
+  <widget class="QTextEdit" name="rotation">
+   <property name="geometry">
+    <rect>
+     <x>355</x>
+     <y>310</y>
+     <width>106</width>
+     <height>31</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label_7">
+   <property name="geometry">
+    <rect>
+     <x>355</x>
+     <y>290</y>
+     <width>106</width>
+     <height>16</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Rotation (°)</string>
    </property>
   </widget>
   <widget class="QWidget" name="buttonRow">

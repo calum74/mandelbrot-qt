@@ -62,7 +62,7 @@ class ViewerWidget : public QWidget, fractals::view_listener {
   std::optional<fractals::view_coords> center_search;
 
   // These are separate so that a slow search doesn't hold up the orbits
-  BackgroundTask orbit_task, center_task;
+  BackgroundTask orbit_task, center_task, clone_task;
 
 public:
   explicit ViewerWidget(QWidget *parent = nullptr);
@@ -120,6 +120,7 @@ public slots:
 
   void smoothZoomIn();
   void center();
+  void locateShallowClone();
   void startProgressUpdates();
   void updateFrame();
 
@@ -148,6 +149,8 @@ signals:
   void renderingFinishedSignal();
   void fractalChanged(const char *name);
   void shadingChanged(bool);
+  // Displays a message for a time in ms, or until the next message if it's 0
+  void showMessage(const QString &message, int timeout);
 };
 
 #endif // VIEWERWIDGET_H

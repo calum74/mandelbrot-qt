@@ -83,6 +83,7 @@
     <addaction name="actionZoom_in"/>
     <addaction name="actionZoom_out"/>
     <addaction name="actionCenter"/>
+    <addaction name="actionLocate_shallow_clone"/>
     <addaction name="separator"/>
     <addaction name="actionGoTo"/>
     <addaction name="actionAutozoom"/>
@@ -286,6 +287,11 @@
    </property>
    <property name="shortcut">
     <string>F</string>
+   </property>
+  </action>
+  <action name="actionLocate_shallow_clone">
+   <property name="text">
+    <string>Locate shallow clone</string>
    </property>
   </action>
   <action name="actionAutozoom">

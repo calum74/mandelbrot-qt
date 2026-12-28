@@ -19,11 +19,13 @@
 #include "mandelbrot.hpp"
 #include "nlohmann/json.hpp"
 #include "rotational_center.hpp"
+#include "shallow_clone.hpp"
 #include "view_parameters.hpp"
 
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <numbers>
 #include <thread>
 #include <vector>
 
@@ -31,7 +33,7 @@ using namespace std::literals::chrono_literals;
 
 ViewerWidget::ViewerWidget(QWidget *parent)
     : QWidget{parent}, renderer(*this), controlPanel(this),
-      orbit_task(this), center_task(this) {
+      orbit_task(this), center_task(this), clone_task(this) {
   setFastAnimation();
 
   renderingTimer.setInterval(33ms);
@@ -277,6 +279,8 @@ bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
     coords.y = current.y;
   if (params.r == current_params.r)
     coords.r = current.r;
+  if (params.rotation == current_params.rotation)
+    coords.rotation = current.rotation;
   renderer.set_coords(coords);
   return true;
 }
@@ -413,8 +417,7 @@ void ViewerWidget::center() {
   renderer.view.copy_coords(coords, true);
 
   // Don't restart the search if the key is held down
-  if (center_search && center_search->x == coords.x &&
-      center_search->y == coords.y && center_search->r == coords.r)
+  if (center_search && center_search->same_view(coords))
     return;
 
   center_task.cancel();
@@ -427,6 +430,38 @@ void ViewerWidget::center() {
       // Does nothing if the view has changed in the meantime
       if (center && power == renderer.view.get_fractal_power())
         renderer.zoom_to(coords, *center);
+    };
+  });
+}
+
+void ViewerWidget::locateShallowClone() {
+  fractals::view_coords coords;
+  renderer.view.copy_coords(coords, true);
+
+  clone_task.cancel();
+  showMessage("Locating shallow clone...", 0);
+  clone_task.submit([this, coords, power = renderer.view.get_fractal_power()](
+                        std::atomic<bool> &stop) {
+    auto clone = fractals::find_shallow_clone(coords, power, stop);
+    return [this, coords, power, clone] {
+      constexpr int timeout = 10000;
+      // Do nothing if the view has changed in the meantime
+      fractals::view_coords current;
+      renderer.view.copy_coords(current, true);
+      if (power != renderer.view.get_fractal_power() ||
+          !current.same_view(coords)) {
+        showMessage({}, 1);
+      } else if (!clone) {
+        showMessage("No shallow clone found", timeout);
+      } else {
+        renderer.set_coords(clone->coords);
+        showMessage(QString("Clone: -%1 iterations, x%2, %3°")
+                        .arg(clone->skipped)
+                        .arg(clone->scale, 0, 'g', 4)
+                        .arg(clone->rotation * 180 / std::numbers::pi, 0, 'f',
+                             1),
+                    timeout);
+      }
     };
   });
 }
@@ -469,8 +504,7 @@ bool ViewerWidget::reportView() {
   fractals::shader_parameters shader;
   renderer.colourMap->getParameters(shader);
 
-  if (reported_coords && reported_coords->x == coords.x &&
-      reported_coords->y == coords.y && reported_coords->r == coords.r &&
+  if (reported_coords && reported_coords->same_view(coords) &&
       reported_coords->max_iterations == coords.max_iterations &&
       reported_shader.colour_scheme == shader.colour_scheme &&
       reported_shader.colour_gradient == shader.colour_gradient)

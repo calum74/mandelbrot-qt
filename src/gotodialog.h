@@ -31,7 +31,7 @@ private:
   Ui::GoToDialog *ui;
 
   // The values most recently passed to setCoords()
-  QString x, y, size, maxIterations, colour, gradient;
+  QString x, y, size, maxIterations, colour, gradient, rotation;
 
   void accept() override;
   void apply();

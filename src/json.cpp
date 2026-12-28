@@ -12,6 +12,8 @@ fractals::view_parameters read_json(const nlohmann::json &js) {
     params.y = js["Im"].get<std::string>();
   if (js.contains("Radius"))
     params.r = js["Radius"].get<std::string>();
+  if (js.contains("Rotation"))
+    params.rotation = js["Rotation"].get<double>();
   if (js.contains("Iterations"))
     params.max_iterations = js["Iterations"].get<int>();
   if (js.contains("Gradient"))
@@ -33,5 +35,7 @@ nlohmann::json write_json(const fractals::view_parameters &params) {
   js["Re"] = params.x;
   js["Im"] = params.y;
   js["Radius"] = params.r;
+  if (params.rotation != 0)
+    js["Rotation"] = params.rotation;
   return js;
 }

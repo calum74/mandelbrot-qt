@@ -22,7 +22,7 @@ void GoToDialog::accept() {
 void GoToDialog::apply() {
   // Forget the old values, so that the next update shows what was really
   // applied, even if that is the same as before.
-  x = y = size = maxIterations = colour = gradient = QString();
+  x = y = size = maxIterations = colour = gradient = rotation = QString();
   applied();
 }
 
@@ -44,6 +44,9 @@ void GoToDialog::getCoords(fractals::view_parameters &params) const {
   read(ui->maxIterations->toPlainText(), params.max_iterations);
   read(ui->colour->toPlainText(), params.shader.colour_scheme);
   read(ui->gradient->toPlainText(), params.shader.colour_gradient);
+  // The text is rounded, so only read this if it was edited
+  if (ui->rotation->toPlainText() != to_qstring(params.rotation))
+    read(ui->rotation->toPlainText(), params.rotation);
 }
 
 template <typename TextEdit>
@@ -65,4 +68,5 @@ void GoToDialog::setCoords(const fractals::view_parameters &params) {
   update_field(ui->colour, colour, to_qstring(params.shader.colour_scheme));
   update_field(ui->gradient, gradient,
                to_qstring(params.shader.colour_gradient));
+  update_field(ui->rotation, rotation, to_qstring(params.rotation));
 }
