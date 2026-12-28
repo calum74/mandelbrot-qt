@@ -382,7 +382,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>High resolution</string>
+    <string>High quality</string>
    </property>
   </action>
   <action name="actionPaste_coords">

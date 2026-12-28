@@ -302,6 +302,7 @@ void ViewerWidget::changeFractal(const fractals::fractal &fractal) {
 
   std::string old_family = renderer.fractal_family();
   renderer.set_fractal(fractal, old_family != fractal.family());
+  updateColourControls();
 }
 
 std::vector<std::pair<std::string, const fractals::fractal &>>
@@ -454,7 +455,7 @@ void ViewerWidget::locateShallowClone() {
       } else if (!clone) {
         showMessage("No shallow clone found", timeout);
       } else {
-        renderer.set_coords(clone->coords);
+        renderer.go_to_clone(clone->coords);
         showMessage(QString("Clone: -%1 iterations, x%2, %3°")
                         .arg(clone->skipped)
                         .arg(clone->scale, 0, 'g', 4)
@@ -545,6 +546,7 @@ void ViewerWidget::zoomOut() {
 
 void ViewerWidget::animateToHere() {
   renderer.animate_to_here();
+  updateColourControls();
 }
 
 void ViewerWidget::zoomAtCursor() { renderer.zoom_at_cursor(); }
