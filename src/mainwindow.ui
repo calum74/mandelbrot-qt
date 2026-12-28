@@ -249,7 +249,7 @@
     <string>Quick save</string>
    </property>
    <property name="shortcut">
-    <string>S</string>
+    <string>Shift+S</string>
    </property>
   </action>
   <action name="actionScale_palette">
@@ -292,6 +292,9 @@
   <action name="actionLocate_shallow_clone">
    <property name="text">
     <string>Locate shallow clone</string>
+   </property>
+   <property name="shortcut">
+    <string>S</string>
    </property>
   </action>
   <action name="actionAutozoom">
