@@ -25,7 +25,7 @@ There are some extra pieces of maths to understand however:
 
 1. Perturbation theory. In order to get deep views beyond about 10^-14, you'll need higher-precision numbers, because the hardware based 64-bit `double` datatype just lose precision. Fortunately, you can rearrange the equation for the mandelbrot set to calculate the distance from a "reference orbit" (calculated using higher precision numbers), and compute deltas using regular `double` numbers. This drastically speeds up calculation.
 2. High precision numbers. These are needed to compute reference orbits. An off-the shelf library for high precision numbers (like GMP) would be an excellent choice, but I rolled my own.
-3. Taylor series approximations. For the points around a reference orbit, the distance from the reference orbit can be approximated by a Taylor series. Since delta is typically very small, the Taylor series converges very rapidly. This allows us to use a binary search to count escape iterations, instead of a linear search.
+3. Bilinear approximation. While a point is much closer to the reference orbit than the reference orbit is to 0, many iterations can be combined into a single linear step. A table of these steps lets us skip most of the iterations. See the [references](https://github.com/calum74/mandelbrot/blob/main/doc/references.md) for the details.
 4. Smooth colouration. A nice aesthetic enhancement is to look at the distance of the escaped orbit in order to give a fractional iteration count.
 
 To be clear, I didn't invent any of these ideas.
