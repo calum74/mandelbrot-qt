@@ -342,9 +342,6 @@
    <property name="checkable">
     <bool>true</bool>
    </property>
-   <property name="checked">
-    <bool>true</bool>
-   </property>
    <property name="text">
     <string>Use symmetry</string>
    </property>
@@ -353,8 +350,11 @@
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Orbit tree (experimental)</string>
+    <string>Orbit tree</string>
    </property>
    <property name="toolTip">
     <string>Usually faster, but the image appears in tiles</string>
