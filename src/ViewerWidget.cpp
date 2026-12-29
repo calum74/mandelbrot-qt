@@ -65,11 +65,10 @@ void ViewerWidget::draw() {
   QPainter painter(this);
 
   std::uint32_t *image_data = (std::uint32_t *)image.bits();
-  bool render_shadows = renderer.fully_calculated();
 
   std::vector<fractals::RGB> row(image.width());
   for (int j = 0; j < image.height(); ++j) {
-    renderer.get_colours(j, render_shadows, row.data());
+    renderer.get_colours(j, true, row.data());
     for (int i = 0; i < image.width(); ++i)
       image_data[j * image.width() + i] = 0xff000000 | row[i];
   }
