@@ -84,12 +84,19 @@ if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(mandelbrot-qt)
 endif()
 
-# Ad-hoc sign the bundle, otherwise its signature is invalid after deployment
-# and macOS can report a downloaded copy as damaged.
+# By default, ad-hoc sign the bundle, otherwise its signature is invalid after
+# deployment and macOS can report a downloaded copy as damaged.
+# To distribute it, use a "Developer ID Application" certificate, which also
+# turns on the hardened runtime and timestamp needed for notarization.
 # DEPLOY_TOOL_OPTIONS needs Qt 6.7
+set(MACOS_SIGNING_IDENTITY "-" CACHE STRING "Code signing identity for the macOS package")
 set(deploy_options)
 if(APPLE AND QT_VERSION VERSION_GREATER_EQUAL 6.7)
-    set(deploy_options DEPLOY_TOOL_OPTIONS -codesign=-)
+    if(MACOS_SIGNING_IDENTITY STREQUAL "-")
+        set(deploy_options DEPLOY_TOOL_OPTIONS -codesign=-)
+    else()
+        set(deploy_options DEPLOY_TOOL_OPTIONS "-sign-for-notarization=${MACOS_SIGNING_IDENTITY}")
+    endif()
 endif()
 
 qt_generate_deploy_app_script(
