@@ -595,6 +595,10 @@ void ViewerWidget::enableSymmetry(bool checked) {
   renderer.enable_symmetry(checked);
 }
 
+void ViewerWidget::enableBilinear(bool checked) {
+  renderer.enable_bilinear(checked);
+}
+
 void ViewerWidget::enableShading(bool checked) {
   auto &colourMap = *renderer.colourMap;
   fractals::shader_parameters params;
