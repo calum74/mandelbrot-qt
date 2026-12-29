@@ -107,6 +107,7 @@ public slots:
   void enableAutoGradient(bool checked);
   void enableShading(bool checked);
   void enableSymmetry(bool checked);
+  void enableOrbitTree(bool checked);
 
   void enableAutoDepth(bool checked);
   void quickSave();

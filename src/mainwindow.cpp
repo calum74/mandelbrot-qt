@@ -59,6 +59,8 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
 
   connect(ui->actionUse_symmetry, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::enableSymmetry);
+  connect(ui->actionOrbit_tree, &QAction::triggered, ui->centralwidget,
+          &ViewerWidget::enableOrbitTree);
 
   connect(ui->actionOversampling, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::enableOversampling);

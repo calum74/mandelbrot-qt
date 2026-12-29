@@ -59,6 +59,7 @@
     <addaction name="actionMultithreading"/>
     <addaction name="actionMax_threads"/>
     <addaction name="actionUse_symmetry"/>
+    <addaction name="actionOrbit_tree"/>
     <addaction name="separator"/>
     <addaction name="actionShading"/>
     <addaction name="actionAutomatic_gradient"/>
@@ -346,6 +347,17 @@
    </property>
    <property name="text">
     <string>Use symmetry</string>
+   </property>
+  </action>
+  <action name="actionOrbit_tree">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Orbit tree (experimental)</string>
+   </property>
+   <property name="toolTip">
+    <string>Usually faster, but the image appears in tiles</string>
    </property>
   </action>
   <action name="actionSingle_threaded">
