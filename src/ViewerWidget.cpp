@@ -292,9 +292,20 @@ void ViewerWidget::recolourPalette() {
 }
 
 void ViewerWidget::resetCurrentFractal() {
-  renderer.set_coords(renderer.initial_coords());
+  // This stops the calculation, which can also change the colours
+  renderer.view.set_coords(renderer.initial_coords(), false);
+
+  // Restore the default colours, but keep the shading options
+  fractals::shader_parameters params;
+  renderer.colourMap->getParameters(params);
+  params.colour_scheme = fractals::shader_parameters{}.colour_scheme;
+  renderer.colourMap->setParameters(params);
   renderer.reset_palette();
   updateColourControls();
+
+  calculate();
+  scheduleUpdate();
+  QWidget::update();
 }
 
 void ViewerWidget::changeFractal(const fractals::fractal &fractal) {
