@@ -65,6 +65,7 @@ endif()
 target_link_libraries(mandelbrot-qt PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 
 set_target_properties(mandelbrot-qt PROPERTIES
+    MACOSX_BUNDLE_BUNDLE_NAME "Deep Mandelbrot Explorer"
     MACOSX_BUNDLE_GUI_IDENTIFIER io.github.calum74.mandelbrot-qt
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
@@ -116,7 +117,7 @@ set(CPACK_PACKAGE_VERSION_MAJOR "1")
 set(CPACK_PACKAGE_VERSION_MINOR "0")
 set(CPACK_PACKAGE_VERSION_PATCH "0")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "MandelbrotQt")
-set(CPACK_PACKAGE_EXECUTABLES mandelbrot-qt "MandelbrotQt")
+set(CPACK_PACKAGE_EXECUTABLES mandelbrot-qt "Deep Mandelbrot Explorer")
 
 # Must come after the CPACK_ variables are set, otherwise they are ignored
 include(CPack)

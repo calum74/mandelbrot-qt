@@ -1,6 +1,6 @@
-# Mandelbrot-Qt Frequently Asked Questions
+# Deep Mandelbrot Explorer Frequently Asked Questions
 
-## What is Mandelbrot-Qt written in?
+## What is Deep Mandelbrot Explorer written in?
 
 C++.
 

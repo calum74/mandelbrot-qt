@@ -1,8 +1,8 @@
-# Contributing to Mandelbrot and Mandelbrot-Qt
+# Contributing to Mandelbrot and Deep Mandelbrot Explorer
 
 How to get in touch: Typically [open an issue](https://github.com/calum74/mandelbrot-qt/issues/new). You can also find me as `@drcalum` on Bluesky.
 
-Contributions are very welcome! To contribute to Mandelbrot-Qt, typically create a pull-request with your changes. There are other ways to contribute:
+Contributions are very welcome! To contribute to Deep Mandelbrot Explorer, typically create a pull-request with your changes. There are other ways to contribute:
 
 - Filing bug reports
 - Asking questions
@@ -44,7 +44,7 @@ This happens a lot.
 
 ## Building the software
 
-Trying to build anything with Qt is an utterly miserable and demoralising experience. Mandelbrot-Qt using C++ and Qt, and is built using CMake.
+Trying to build anything with Qt is an utterly miserable and demoralising experience. Deep Mandelbrot Explorer using C++ and Qt, and is built using CMake.
 
 On Linux:
 
@@ -78,7 +78,7 @@ Homebrew also contains Qt, and you will need `brew install cmake qt`.
 
 ## Creating an installer
 
-The Actions workflows do create an installer, but this is only using the shared/dynamic Qt toolchain. We actually want to use the static Qt toolchain when distributing Mandelbrot-Qt.
+The Actions workflows do create an installer, but this is only using the shared/dynamic Qt toolchain. We actually want to use the static Qt toolchain when distributing Deep Mandelbrot Explorer.
 
 On Mac: Download the source code using the Qt installer https://www.qt.io/download-qt-installer-oss (e.g. version 6.8.1). 
 
