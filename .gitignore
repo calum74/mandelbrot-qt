@@ -73,6 +73,7 @@ CMakeLists.txt.user*
 *.exe
 
 build
+build-appstore
 build.dir
 .vs
 /out/install/x64-Release/bin/qt.conf

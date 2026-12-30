@@ -64,15 +64,64 @@ endif()
 
 target_link_libraries(mandelbrot-qt PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 
+set(BUNDLE_IDENTIFIER "io.github.calum74.mandelbrot-qt" CACHE STRING
+    "Bundle identifier of the macOS app")
+
+# Increase this for each upload to the App Store
+set(BUILD_NUMBER 1)
+
 set_target_properties(mandelbrot-qt PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in
     MACOSX_BUNDLE_BUNDLE_NAME "Deep Mandelbrot Explorer"
-    MACOSX_BUNDLE_GUI_IDENTIFIER io.github.calum74.mandelbrot-qt
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_GUI_IDENTIFIER ${BUNDLE_IDENTIFIER}
+    MACOSX_BUNDLE_COPYRIGHT "Copyright © 2025-2026 Calum Grant"
+    MACOSX_BUNDLE_BUNDLE_VERSION ${BUILD_NUMBER}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE_ICON_FILE icon.icns
 )
+
+# The Xcode project is for the Mac App Store. The other generators make the
+# package for downloading, which isn't sandboxed.
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+    set(DEVELOPMENT_TEAM "" CACHE STRING "Apple team ID, for the App Store")
+
+    set_target_properties(mandelbrot-qt PROPERTIES
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${BUNDLE_IDENTIFIER}
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS
+            ${CMAKE_CURRENT_SOURCE_DIR}/macos/mandelbrot-qt.entitlements
+        # Otherwise "xcodebuild archive" makes an archive without the app in it
+        XCODE_ATTRIBUTE_SKIP_INSTALL NO
+        XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
+        # Otherwise archives use the same directory as normal builds, and leave
+        # a broken link there that makes the next build fail
+        XCODE_ATTRIBUTE_CONFIGURATION_BUILD_DIR "$(BUILD_DIR)/$(CONFIGURATION)"
+        # Otherwise the debugging symbols go into CMake's output directory, and
+        # archives don't include them
+        XCODE_ATTRIBUTE_DWARF_DSYM_FOLDER_PATH "$(BUILD_DIR)/$(CONFIGURATION)"
+        XCODE_GENERATE_SCHEME ON)
+
+    if(DEVELOPMENT_TEAM)
+        set_target_properties(mandelbrot-qt PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Development"
+            XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${DEVELOPMENT_TEAM}"
+            XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME YES)
+    else()
+        # Ad-hoc signing, to try the sandbox without a developer account. The
+        # hardened runtime would refuse to load Qt.
+        set_target_properties(mandelbrot-qt PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE Manual
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-")
+    endif()
+
+    # Xcode doesn't run the install step, which is what normally deploys Qt
+    add_custom_command(TARGET mandelbrot-qt POST_BUILD
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/macos/deploy-xcode.sh
+            ${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/macdeployqt
+        VERBATIM)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS mandelbrot-qt

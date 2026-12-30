@@ -100,3 +100,32 @@ make
 ```
 
 On MacOS: `cpack -G DragNDrop`
+
+## Building for the Mac App Store
+
+The App Store build uses the Xcode generator, which sandboxes and signs the app, and copies Qt into it. The other generators make the package for downloading, which isn't sandboxed.
+
+Use the shared, universal build of Qt from the Qt installer, version 6.9.2 or later. Homebrew's Qt only supports your own processor and version of macOS.
+
+```
+cmake -G Xcode -S . -B build-appstore \
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.9.3/macos \
+    "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+    -DDEVELOPMENT_TEAM=<team ID>
+open build-appstore/mandelbrot-qt.xcodeproj
+```
+
+Select the `mandelbrot-qt` scheme, then Product > Archive. Or, from the command line:
+
+```
+xcodebuild -project build-appstore/mandelbrot-qt.xcodeproj -scheme mandelbrot-qt \
+    -destination 'generic/platform=macOS' \
+    -archivePath build-appstore/mandelbrot-qt.xcarchive archive
+```
+
+- Without `DEVELOPMENT_TEAM`, the app is signed ad-hoc. This is enough to try the sandbox, but not to upload it.
+- To use a different bundle identifier, add `-DBUNDLE_IDENTIFIER=<identifier>`.
+- Increase `BUILD_NUMBER` in `src/CMakeLists.txt` for each upload.
+- Settings changed in Xcode are lost when CMake regenerates the project.
+- The Xcode project doesn't have the tests, so run them using a different generator.
