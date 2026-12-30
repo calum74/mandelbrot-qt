@@ -2,8 +2,12 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QImage>
+#include <QImageWriter>
 #include <QMetaMethod>
 #include <QMimeData>
 #include <QMoveEvent>
@@ -22,10 +26,11 @@
 #include "shallow_clone.hpp"
 #include "view_parameters.hpp"
 
-#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <numbers>
+#include <sstream>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -340,26 +345,19 @@ void ViewerWidget::maxThreading(bool value) {
 }
 
 void ViewerWidget::quickSave() {
-  auto desktop_list =
-      QStandardPaths::standardLocations(QStandardPaths::DesktopLocation);
+  // The Mac App Store version is sandboxed, so it can't write to the desktop
+  auto location = qEnvironmentVariableIsSet("APP_SANDBOX_CONTAINER_ID")
+                      ? QStandardPaths::PicturesLocation
+                      : QStandardPaths::DesktopLocation;
+  QDir dir(QStandardPaths::writableLocation(location));
 
-  if (!desktop_list.empty()) {
-    auto desktop = std::filesystem::path{desktop_list[0].toStdString()};
-    auto prefix = "fractal ";
-    std::filesystem::path image_filename;
+  QString filename;
+  int file_counter = 0;
+  do {
+    filename = dir.filePath(QString("fractal %1.png").arg(file_counter++));
+  } while (QFile::exists(filename));
 
-    for (int file_counter = 0; file_counter < 1000; ++file_counter) {
-      std::stringstream ss;
-      ss << (desktop / prefix).string();
-      ss << file_counter << ".png";
-      image_filename = ss.str();
-      if (!std::filesystem::exists(image_filename))
-        break;
-    }
-
-    // Update the image metadata
-    saveToFile((image_filename).string().c_str());
-  }
+  saveToFile(filename);
 }
 
 void ViewerWidget::saveToFile(const QString &image_filename) {
@@ -367,8 +365,17 @@ void ViewerWidget::saveToFile(const QString &image_filename) {
   renderer.save(params);
   renderer.colourMap->save(params);
 
+  // Update the image metadata
   image.setText("MandelbrotQtjson", write_json(params).dump().c_str());
-  image.save(image_filename, "png");
+
+  // Don't show the path of the sandbox
+  QFileInfo info(image_filename);
+  auto name = info.dir().dirName() + "/" + info.fileName();
+  QImageWriter writer(image_filename, "png");
+  if (writer.write(image))
+    showMessage("Saved " + name, 5000);
+  else
+    showMessage("Could not save " + name + ": " + writer.errorString(), 10000);
 }
 
 void ViewerWidget::scalePalette() {
@@ -383,19 +390,33 @@ void ViewerWidget::open() {
       QFileDialog::getOpenFileName(this, "Open file", {}, "Images (*.png)");
   if (!str.isEmpty()) {
     QImage image;
-    image.load(str);
-    auto text = image.text("MandelbrotQt");
-    fractals::view_parameters params;
-    if (!text.isEmpty()) {
-      // Successfully loaded metadata
-      std::stringstream ss(text.toStdString());
-      ss >> params;
-    } else {
-      text = image.text("MandelbrotQtjson");
+    fractals::view_parameters params{};
+    try {
+      if (!image.load(str))
+        throw std::runtime_error("it isn't a valid image");
+
+      auto text = image.text("MandelbrotQt").trimmed();
       if (!text.isEmpty()) {
+        // The format used by older versions
+        std::stringstream ss(text.toStdString());
+        ss >> params;
+        check_parameters(params);
+      } else {
+        text = image.text("MandelbrotQtjson");
+        if (text.isEmpty())
+          throw std::runtime_error("it doesn't contain a position");
         params = read_json(nlohmann::json::parse(text.toStdString()));
-      } else
-        return;
+      }
+    } catch (const nlohmann::json::exception &) {
+      showMessage("Could not open " + QFileInfo(str).fileName() +
+                      ": the position in it is damaged",
+                  10000);
+      return;
+    } catch (const std::exception &e) {
+      showMessage("Could not open " + QFileInfo(str).fileName() + ": " +
+                      e.what(),
+                  10000);
+      return;
     }
 
     renderer.load(params);

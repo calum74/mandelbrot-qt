@@ -21,7 +21,7 @@ The menus contain other useful options:
 * `F` to find the Mandelbrot at the center of a rotationally symmetric image: this centers the image on it, and zooms in. This does nothing if there isn't one.
 * "Use symmetry" speeds up images that look the same when they are rotated by a half or a quarter turn, by copying pixels instead of calculating them. This is approximate, and is off by default because finding the symmetry often takes longer than it saves when "Orbit tree" is on.
 * "Orbit tree" is on by default. It calculates the image in tiles, which is usually much faster. Turn it off if you prefer the image to get gradually sharper.
-* To save an image, use copy and paste, or hit `S` to perform a quick-save of the current image to your desktop. There is no option to change the resolution, but you can resize the window.
+* To save an image, use copy and paste, or hit `Shift+S` to perform a quick-save of the current image to your desktop, or to your Pictures folder in the Mac App Store version. There is no option to change the resolution, but you can resize the window.
 * To see the current coordinates, select "Go to..." from the menus, which tells you your current coords and allows you to set them.
 
 Auto-bailout: Deep Mandelbrot Explorer implements a heuristic to estimate the maximum number of iterations. If this is too low, then the image can contain excess black areas. You can disable auto-bailout by disabling "Automatic depth" option in the menu, and use `I` and `O` to increase or decrease the number of iterations.

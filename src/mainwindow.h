@@ -27,6 +27,10 @@ QT_END_NAMESPACE
 struct SharedBookmarks {
   std::vector<fractals::view_parameters> userAddedBookmarks;
   std::vector<fractals::view_parameters> builtinBookmarks;
+
+  // Some of the user's bookmarks couldn't be read, so keep a copy of the file
+  // before saving over it
+  bool backupNeeded = false;
 };
 
 class MainWindow : public QMainWindow
@@ -60,7 +64,7 @@ private:
   QActionGroup fractalsActionGroup;
   QActionGroup zoomSpeedActionGroup;
   QActionGroup threadingActionGroup;
-  int initialBookmarksMenuSize;  // Used when constructing the bookmarks menu
+  qsizetype initialBookmarksMenuSize;  // Used when constructing the bookmarks menu
 
   void addBookmarkToList(const fractals::view_parameters &params, bool isUser,
                      bool isBuiltin);
@@ -70,6 +74,8 @@ private:
 
   void loadBookmarks(QFile &&file, bool isUser, bool isBuiltin);
   void saveBookmarks();
+  // Copies the bookmarks file if needed. Returns false if there was an error.
+  bool backupBookmarks();
 
   // Where the user's bookmarks are saved
   static QString getBookmarksPath();

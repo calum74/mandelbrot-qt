@@ -17,6 +17,7 @@
 #include <iomanip>
 #include <nlohmann/json.hpp>
 #include <sstream>
+#include <stdexcept>
 
 MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
                        QWidget *parent)
@@ -286,8 +287,9 @@ void MainWindow::progressChanged(fractals::calculation_progress progress) {
                QString("Radius ") +
                    numbers::to_string(progress.radius, 1).c_str());
   if (progress.points_total > 0)
-    progressBar->setValue(progressBar->maximum() * progress.points_completed /
-                          progress.points_total);
+    progressBar->setValue(static_cast<int>(progressBar->maximum() *
+                                           progress.points_completed /
+                                           progress.points_total));
   etaLabel->setText(formatEta(estimated_seconds_remaining(progress)));
 
   animating = progress.animating;
@@ -378,7 +380,7 @@ void MainWindow::addBookmarkToMenu(const fractals::view_parameters &params) {
   std::string_view name = params.title;
   QMenu *menu = ui->menuBookmarks_2;
 
-  for (int p = name.find('/'); p >= 0; p = name.find('/')) {
+  for (auto p = name.find('/'); p != name.npos; p = name.find('/')) {
     QString first = std::string(name.substr(0, p)).c_str();
     name = name.substr(p + 1);
     QMenu *sub = 0;
@@ -421,16 +423,38 @@ void MainWindow::addBookmark() {
 }
 
 void MainWindow::loadBookmarks(QFile &&file, bool isUser, bool isBuiltin) {
-  if (file.open(QIODevice::ReadOnly)) {
-    QByteArray contents = file.readAll();
-    nlohmann::json data =
-        nlohmann::json::parse(contents.begin(), contents.end());
+  if (!file.exists())
+    return;
 
-    // Turn it into JSON
-    for (auto &item : data) {
-      auto params = read_json(item);
-      addBookmarkToList(params, isUser, isBuiltin);
+  // Load as many as possible
+  int errors = 0;
+  QString message;
+  if (file.open(QIODevice::ReadOnly)) {
+    try {
+      QByteArray contents = file.readAll();
+      auto data = nlohmann::json::parse(contents.begin(), contents.end());
+      if (!data.is_array())
+        throw std::runtime_error("not a list of bookmarks");
+
+      for (auto &item : data) {
+        try {
+          addBookmarkToList(read_json(item), isUser, isBuiltin);
+        } catch (const std::exception &) {
+          ++errors;
+        }
+      }
+      if (errors > 0)
+        message = QString("Could not read %1 of your bookmarks").arg(errors);
+    } catch (const std::exception &) {
+      message = "Could not read your bookmarks: the file is damaged";
     }
+  } else {
+    message = "Could not read your bookmarks: " + file.errorString();
+  }
+
+  if (isUser && !message.isEmpty()) {
+    bookmarks->backupNeeded = true;
+    ui->statusbar->showMessage(message, 10000);
   }
 }
 
@@ -445,7 +469,33 @@ QString MainWindow::findBookmarksFile() {
   return QFile::exists(path) ? path : QString("bookmarks.json");
 }
 
+bool MainWindow::backupBookmarks() {
+  auto path = getBookmarksPath();
+  if (!bookmarks->backupNeeded || !QFile::exists(path))
+    return true;
+
+  QString backup;
+  int counter = 0;
+  do {
+    backup = QFileInfo(path).path() +
+             QString("/bookmarks-damaged-%1.json").arg(counter++);
+  } while (QFile::exists(backup));
+
+  if (!QFile::copy(path, backup))
+    return false;
+  bookmarks->backupNeeded = false;
+  return true;
+}
+
 void MainWindow::saveBookmarks() {
+  if (!backupBookmarks()) {
+    ui->statusbar->showMessage(
+        "Could not save bookmarks: the existing file is damaged, and could "
+        "not be backed up",
+        10000);
+    return;
+  }
+
   nlohmann::json js = nlohmann::json::array();
   for (const auto &bookmark : bookmarks->userAddedBookmarks) {
     js.push_back(write_json(bookmark));
@@ -481,7 +531,7 @@ void MainWindow::reloadBookmarks() {
   // Reconstruct the bookmarks menu
   auto menu = ui->menuBookmarks_2;
   auto actions = menu->actions();
-  for (int i = initialBookmarksMenuSize; i < actions.size(); ++i)
+  for (auto i = initialBookmarksMenuSize; i < actions.size(); ++i)
     menu->removeAction(actions[i]);
 
   for (auto &b : bookmarks->builtinBookmarks)

@@ -89,6 +89,7 @@ public:
 
   std::vector<std::pair<std::string, const fractals::fractal &>> listFractals();
 
+  // Displays a message with the result
   void saveToFile(const QString &image_filename);
 
   void doResize(int w, int h);
