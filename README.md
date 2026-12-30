@@ -10,7 +10,7 @@ To install binaries for your plaform, just go to the [releases](https://github.c
 
 ## How to use it
 
-You will be presented with a view of the Mandelbrot set. You can navigate around this image by zooming using the mouse wheel (or touchpad), and you can pan/scroll by dragging the mouse. You can go very "deep", up to around 10e-300, and high "depth" of over 1 million iterations.
+You will be presented with a view of the Mandelbrot set. You can navigate around this image by zooming using the mouse wheel (or touchpad), and you can pan/scroll by dragging the mouse. You can go very "deep", up to a radius of 1e-10000, and high "depth" of over 1 million iterations.
 
 There will be some regions will will take longer to render, and this is generally caused by a high number of iterations, or in areas are highly complex and close to black regions. This is not a bug.
 

@@ -6,7 +6,9 @@ C++.
 
 ## What depths can it reach?
 
-The current implementation is limited to a radius of around 1e-1000, which requires 640 bits of storage per number.
+You can zoom in to a radius of 1e-10000, which requires about 33,000 bits of storage per number. The application stops zooming at this point.
+
+Very deep views are slow, because the reference orbit is calculated at full precision, and usually has more iterations.
 
 ## What arithmetic library do you use?
 
