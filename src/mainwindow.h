@@ -71,7 +71,10 @@ private:
   void loadBookmarks(QFile &&file, bool isUser, bool isBuiltin);
   void saveBookmarks();
 
-  QFile getBookmarksFile();
+  // Where the user's bookmarks are saved
+  static QString getBookmarksPath();
+  // Where to load the user's bookmarks from
+  static QString findBookmarksFile();
 
   // Status bar sections, owned by the status bar
   QLabel *statusLabel;

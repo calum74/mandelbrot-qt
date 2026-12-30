@@ -454,27 +454,34 @@ void ViewerWidget::locateShallowClone() {
   clone_task.submit([this, coords, power = renderer.view.get_fractal_power()](
                         std::atomic<bool> &stop) {
     auto clone = fractals::find_shallow_clone(coords, power, stop);
+    // A separate function because MSVC finds the wrong `this` in nested lambdas
     return [this, coords, power, clone] {
-      constexpr int timeout = 10000;
-      // Do nothing if the view has changed in the meantime
-      fractals::view_coords current;
-      renderer.view.copy_coords(current, true);
-      if (power != renderer.view.get_fractal_power() ||
-          !current.same_view(coords)) {
-        showMessage({}, 1);
-      } else if (!clone) {
-        showMessage("No shallow clone found", timeout);
-      } else {
-        renderer.go_to_clone(clone->coords);
-        showMessage(QString("Clone: -%1 iterations, x%2, %3°")
-                        .arg(clone->skipped)
-                        .arg(clone->scale, 0, 'g', 4)
-                        .arg(clone->rotation * 180 / std::numbers::pi, 0, 'f',
-                             1),
-                    timeout);
-      }
+      shallowCloneLocated(coords, power, clone);
     };
   });
+}
+
+void ViewerWidget::shallowCloneLocated(
+    const fractals::view_coords &coords, int power,
+    const std::optional<fractals::shallow_clone> &clone) {
+  constexpr int timeout = 10000;
+  // Do nothing if the view has changed in the meantime
+  fractals::view_coords current;
+  renderer.view.copy_coords(current, true);
+  if (power != renderer.view.get_fractal_power() ||
+      !current.same_view(coords)) {
+    showMessage({}, 1);
+  } else if (!clone) {
+    showMessage("No shallow clone found", timeout);
+  } else {
+    renderer.go_to_clone(clone->coords);
+    showMessage(
+        QString("Clone: -%1 iterations, x%2, %3°")
+            .arg(clone->skipped)
+            .arg(clone->scale, 0, 'g', 4)
+            .arg(clone->rotation * 180 / std::numbers::pi, 0, 'f', 1),
+        timeout);
+  }
 }
 
 void ViewerWidget::updateOrbit() {

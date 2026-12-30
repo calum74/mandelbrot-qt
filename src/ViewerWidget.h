@@ -10,6 +10,7 @@
 #include "calculation_metrics.hpp"
 #include "calculation_progress.hpp"
 #include "shader.hpp"
+#include "shallow_clone.hpp"
 #include "controlpanel.h"
 #include "displayed_orbit.hpp"
 #include "fractal.hpp"
@@ -60,6 +61,10 @@ class ViewerWidget : public QWidget, fractals::view_listener {
 
   // The view being searched for a center, if any
   std::optional<fractals::view_coords> center_search;
+
+  // Goes to the result of locateShallowClone(), if the view hasn't changed
+  void shallowCloneLocated(const fractals::view_coords &coords, int power,
+                           const std::optional<fractals::shallow_clone> &clone);
 
   // These are separate so that a slow search doesn't hold up the orbits
   BackgroundTask orbit_task, center_task, clone_task;

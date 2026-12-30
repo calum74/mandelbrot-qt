@@ -4,12 +4,15 @@
 #include "json.hpp"
 #include "ui_mainwindow.h"
 #include "view_coords.hpp"
+#include <QDir>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QProgressBar>
+#include <QSaveFile>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <cmath>
 #include <iomanip>
 #include <nlohmann/json.hpp>
@@ -143,7 +146,7 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
   if (!bookmarks) {
     bookmarks = std::make_shared<SharedBookmarks>();
     loadBookmarks(QFile(":/new/prefix1/bookmarks.json"), false, true);
-    loadBookmarks(getBookmarksFile(), true, false);
+    loadBookmarks(QFile(findBookmarksFile()), true, false);
   } else {
     loadBookmarks(QFile(":/new/prefix1/bookmarks.json"), false, false);
     for (auto &bm : bookmarks->userAddedBookmarks)
@@ -431,18 +434,32 @@ void MainWindow::loadBookmarks(QFile &&file, bool isUser, bool isBuiltin) {
   }
 }
 
-QFile MainWindow::getBookmarksFile() { return QFile("bookmarks.json"); }
+QString MainWindow::getBookmarksPath() {
+  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+         "/bookmarks.json";
+}
+
+QString MainWindow::findBookmarksFile() {
+  auto path = getBookmarksPath();
+  // Older versions used the working directory
+  return QFile::exists(path) ? path : QString("bookmarks.json");
+}
 
 void MainWindow::saveBookmarks() {
-  QFile file = getBookmarksFile();
-  if (file.open(QIODevice::WriteOnly)) {
-    nlohmann::json js = nlohmann::json::array();
-    for (const auto &bookmark : bookmarks->userAddedBookmarks) {
-      js.push_back(write_json(bookmark));
-    }
-    auto contents = js.dump(4);
-    file.write(contents.data(), contents.size());
+  nlohmann::json js = nlohmann::json::array();
+  for (const auto &bookmark : bookmarks->userAddedBookmarks) {
+    js.push_back(write_json(bookmark));
   }
+  auto contents = js.dump(4);
+
+  auto path = getBookmarksPath();
+  QDir().mkpath(QFileInfo(path).path());
+  // Keeps the previous file if there is an error
+  QSaveFile file(path);
+  if (!file.open(QIODevice::WriteOnly) ||
+      file.write(contents.data(), contents.size()) < 0 || !file.commit())
+    ui->statusbar->showMessage(
+        "Could not save bookmarks: " + file.errorString(), 10000);
 }
 
 void MainWindow::newWindow() {
