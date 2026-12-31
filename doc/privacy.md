@@ -1,10 +1,10 @@
 # Privacy policy
 
-This is the privacy policy for Deep Mandelbrot Explorer on iPhone, iPad, Mac, Windows and Linux.
+This is the privacy policy for Mandelview on iPhone, iPad, Mac, Windows and Linux.
 
 Last updated: 30 December 2026
 
-**Deep Mandelbrot Explorer does not collect any data about you.** It has no accounts, advertising, analytics or tracking, and does not send anything to the developer.
+**Mandelview does not collect any data about you.** It has no accounts, advertising, analytics or tracking, and does not send anything to the developer.
 
 ## What is stored on your device
 

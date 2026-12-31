@@ -72,7 +72,7 @@ set(BUILD_NUMBER 1)
 
 set_target_properties(mandelbrot-qt PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in
-    MACOSX_BUNDLE_BUNDLE_NAME "Deep Mandelbrot Explorer"
+    MACOSX_BUNDLE_BUNDLE_NAME "Mandelview"
     MACOSX_BUNDLE_GUI_IDENTIFIER ${BUNDLE_IDENTIFIER}
     MACOSX_BUNDLE_COPYRIGHT "Copyright © 2025-2026 Calum Grant"
     MACOSX_BUNDLE_BUNDLE_VERSION ${BUILD_NUMBER}
@@ -166,7 +166,7 @@ set(CPACK_PACKAGE_VERSION_MAJOR "1")
 set(CPACK_PACKAGE_VERSION_MINOR "0")
 set(CPACK_PACKAGE_VERSION_PATCH "0")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "MandelbrotQt")
-set(CPACK_PACKAGE_EXECUTABLES mandelbrot-qt "Deep Mandelbrot Explorer")
+set(CPACK_PACKAGE_EXECUTABLES mandelbrot-qt "Mandelview")
 
 # Must come after the CPACK_ variables are set, otherwise they are ignored
 include(CPack)

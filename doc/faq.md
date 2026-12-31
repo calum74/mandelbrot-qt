@@ -1,6 +1,6 @@
-# Deep Mandelbrot Explorer Frequently Asked Questions
+# Mandelview Frequently Asked Questions
 
-## What is Deep Mandelbrot Explorer written in?
+## What is Mandelview written in?
 
 C++.
 
