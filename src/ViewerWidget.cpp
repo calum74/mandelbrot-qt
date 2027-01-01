@@ -209,9 +209,6 @@ void ViewerWidget::calculation_started(numbers::radius radius, int iterations) {
 
 void ViewerWidget::calculation_finished(
     const fractals::calculation_metrics &metrics) {
-
-  renderer.update_iterations(metrics);
-
   if (metrics.fully_evaluated)
     completed(metrics);
 }
