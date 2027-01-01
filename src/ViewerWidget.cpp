@@ -6,33 +6,26 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QImage>
 #include <QImageWriter>
 #include <QMetaMethod>
 #include <QMimeData>
-#include <QMoveEvent>
 #include <QPainter>
-#include <QPixmap>
 #include <QResizeEvent>
 #include <QStandardPaths>
 #include <QWheelEvent>
 
-#include "calculation_metrics.hpp"
-#include "fractal_calculation.hpp"
 #include "json.hpp"
-#include "mandelbrot.hpp"
 #include "nlohmann/json.hpp"
 #include "rotational_center.hpp"
-#include "shallow_clone.hpp"
-#include "view_parameters.hpp"
 
-#include <iomanip>
-#include <iostream>
+#include <algorithm>
+#include <cassert>
+#include <chrono>
+#include <cmath>
 #include <numbers>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
-#include <vector>
 
 using namespace std::literals::chrono_literals;
 
@@ -48,9 +41,6 @@ ViewerWidget::ViewerWidget(QWidget *parent)
           &ViewerWidget::startProgressUpdates);
   // The number of iterations can change at the end of a calculation
   connect(this, &ViewerWidget::completed, this, &ViewerWidget::scheduleUpdate);
-  // Called on a separate thread so we can't just start new work
-  connect(this, &ViewerWidget::renderingFinishedSignal, this,
-          &ViewerWidget::renderingFinishedSlot);
 
   connect(&controlPanel, &ControlPanel::updateParameters, this,
           &ViewerWidget::shadingParametersChanged);
@@ -58,7 +48,7 @@ ViewerWidget::ViewerWidget(QWidget *parent)
           &ViewerWidget::scalePalette);
 }
 
-void ViewerWidget::paintEvent(QPaintEvent *event) { draw(); }
+void ViewerWidget::paintEvent(QPaintEvent *) { draw(); }
 
 void ViewerWidget::calculate() {
   assert(image.width() > 0);
@@ -66,7 +56,8 @@ void ViewerWidget::calculate() {
 }
 
 void ViewerWidget::draw() {
-  pending_redraw = 0;
+  // Before reading the image, so that later changes request another repaint
+  pending_redraw = false;
   QPainter painter(this);
 
   std::uint32_t *image_data = (std::uint32_t *)image.bits();
@@ -80,32 +71,32 @@ void ViewerWidget::draw() {
 
   painter.drawImage(this->rect(), image);
 
-  if(current_orbit.size()>0)
-  {
-    QPen pen1;
-    pen1.setColor(QColorConstants::White);
-    painter.setPen(pen1);
-    auto *prev_point = &current_orbit[0];
+  if (!current_orbit.empty()) {
+    // Convert from the pixels of the image to the widget
+    auto position = [this](const fractals::orbital_point &p) {
+      return QPointF(p.x / imageScale, p.y / imageScale);
+    };
 
-    for(auto &p : current_orbit)
-    {
-      painter.drawLine(prev_point->x, prev_point->y, p.x, p.y);
-      prev_point = &p;
+    painter.setPen(QColorConstants::White);
+    auto previous = position(current_orbit.front());
+    for (auto &point : current_orbit) {
+      auto next = position(point);
+      painter.drawLine(previous, next);
+      previous = next;
     }
 
-    QPen pen;
-    pen.setColor(QColorConstants::Red);
+    QPen pen(QColorConstants::Red);
     pen.setWidth(4);
     pen.setCapStyle(Qt::RoundCap);
     painter.setPen(pen);
-    for(auto &point : current_orbit)
-    {
-      painter.drawPoint(point.x, point.y);
-    }
-    if(current_orbit.size()>1)
-    {
-      auto &p = current_orbit[1];
-      painter.drawText(p.x, p.y, std::to_string(p.iteration).c_str());
+    for (auto &point : current_orbit)
+      painter.drawPoint(position(point));
+
+    // The first point is at the cursor. Label the next one with the number of
+    // iterations until the orbit came back into the view.
+    if (current_orbit.size() > 1) {
+      auto &point = current_orbit[1];
+      painter.drawText(position(point), QString::number(point.iteration));
     }
   }
 }
@@ -114,7 +105,6 @@ void ViewerWidget::doResize(int w, int h) {
   w *= imageScale;
   h *= imageScale;
 
-  // Should stop the current calculation
   renderer.resize(w, h, 1.0, int(imageScale));
 
   image = QImage(w, h, QImage::Format_RGB32);
@@ -122,29 +112,24 @@ void ViewerWidget::doResize(int w, int h) {
 }
 
 void ViewerWidget::resizeEvent(QResizeEvent *event) {
-  if (renderer.is_animating()) {
+  // Resizing would stop the animation, so updateFrame() does this afterwards.
+  // Until then, the image is stretched. Don't use is_animating() because it's
+  // false between the steps of an animation.
+  if (renderer.get_progress().animating) {
     pending_resize = true;
     return;
   }
   doResize(event->size().width(), event->size().height());
-  // renderer.cancel_animations();
   calculate();
 }
 
 void ViewerWidget::wheelEvent(QWheelEvent *event) {
-  // Since each unit of scroll magnifies the image, using std::pow will give
-  // the correct composition of 2 scrolls. 0.992 is a fudge factor, decrease it
-  // for a faster zoom.
-  double r = std::pow(0.992, event->angleDelta().y());
-  if (r > 2.0)
-    r = 2.0;
-  if (r < 0.5)
-    r = 0.5;
+  // A power, so that one large scroll zooms as far as several small ones. 0.992
+  // was chosen by experiment, and a smaller number zooms faster.
+  double r = std::clamp(std::pow(0.992, event->angleDelta().y()), 0.5, 2.0);
   if (r != 1.0) {
-    // renderer.cancel_animations();
     renderer.zoom(r, imageScale * event->position().x(),
                   imageScale * event->position().y(), false);
-    // calculate();
   }
 }
 
@@ -152,9 +137,7 @@ void ViewerWidget::mouseMoveEvent(QMouseEvent *event) {
   int x = event->pos().x() * imageScale;
   int y = event->pos().y() * imageScale;
   if (event->buttons() & Qt::LeftButton) {
-    // renderer.cancel_animations();
     renderer.scroll(press_x - x, press_y - y);
-    // calculate();
     press_x = x;
     press_y = y;
   }
@@ -178,7 +161,7 @@ void ViewerWidget::mousePressEvent(QMouseEvent *event) {
 
     release_can_start_zooming = !renderer.is_animating();
 
-    if(renderer.is_animating())
+    if (renderer.is_animating())
       stopAnimations();
   }
 }
@@ -191,16 +174,12 @@ void ViewerWidget::mouseReleaseEvent(QMouseEvent *event) {
   }
 }
 
-void ViewerWidget::doUpdate() {
-  QWidget::update();
-}
-
 void ViewerWidget::values_changed() {
-  // Note will be called on different threads
-  if (!pending_redraw) {
-    ++pending_redraw;
-    doUpdate();
-  }
+  // Widgets can only be updated on the GUI thread. This is called very often, so
+  // don't queue another update if there is one already.
+  if (!pending_redraw.exchange(true))
+    QMetaObject::invokeMethod(
+        this, [this] { update(); }, Qt::QueuedConnection);
 }
 
 void ViewerWidget::calculation_started(numbers::radius radius, int iterations) {
@@ -226,13 +205,29 @@ void ViewerWidget::decreaseIterations() {
 }
 
 void ViewerWidget::pasteCoords() {
-  QClipboard *clipboard = QApplication::clipboard();
-  auto t = clipboard->text();
-  std::cout << "Pasted: " << t.toStdString() << std::endl;
+  // The format used by copyCoords()
+  fractals::view_parameters params;
+  try {
+    auto text = QApplication::clipboard()->text().toStdString();
+    params = read_json(nlohmann::json::parse(text));
+  } catch (const std::exception &) {
+    showMessage("The clipboard doesn't contain valid coordinates", 10000);
+    return;
+  }
+  goTo(params);
+}
+
+void ViewerWidget::goTo(const fractals::view_parameters &params) {
+  // Otherwise the animation would carry on from the new position
+  if (renderer.get_progress().animating)
+    renderer.cancel_animations();
+
+  renderer.load(params);
+  fractalChanged(renderer.fractal_name().c_str()); // Updates the menu
+  updateColourControls();
 }
 
 void ViewerWidget::copyCoords() {
-
   fractals::view_parameters params;
   getCoords(params);
   auto js = write_json(params);
@@ -259,7 +254,7 @@ QString ViewerWidget::fractalName() const {
   return QString::fromStdString(renderer.fractal_name());
 }
 
-bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
+void ViewerWidget::setCoords(const fractals::view_parameters &params) {
   // Otherwise the animation would carry on from the new position
   if (renderer.get_progress().animating)
     renderer.cancel_animations();
@@ -283,7 +278,6 @@ bool ViewerWidget::setCoords(const fractals::view_parameters &params) {
   if (params.rotation == current_params.rotation)
     coords.rotation = current.rotation;
   renderer.set_coords(coords);
-  return true;
 }
 
 void ViewerWidget::recolourPalette() {
@@ -311,7 +305,7 @@ void ViewerWidget::resetCurrentFractal() {
 }
 
 void ViewerWidget::changeFractal(const fractals::fractal &fractal) {
-
+  // Keep the position only if the new fractal has the same coordinates
   std::string old_family = renderer.fractal_family();
   renderer.set_fractal(fractal, old_family != fractal.family());
   updateColourControls();
@@ -360,9 +354,8 @@ void ViewerWidget::quickSave() {
 void ViewerWidget::saveToFile(const QString &image_filename) {
   fractals::view_parameters params;
   renderer.save(params);
-  renderer.colourMap->save(params);
 
-  // Update the image metadata
+  // Store the position in the image, so that open() can go back to it
   image.setText("MandelbrotQtjson", write_json(params).dump().c_str());
 
   // Don't show the path of the sandbox
@@ -416,15 +409,12 @@ void ViewerWidget::open() {
       return;
     }
 
-    renderer.load(params);
-    fractalChanged(renderer.fractal_name().c_str()); // Update menus if needed
+    goTo(params);
   }
 }
 
 void ViewerWidget::openBookmark(const fractals::view_parameters *params) {
-  renderer.load(*params);
-  fractalChanged(renderer.fractal_name().c_str()); // Update menus if needed
-  controlPanel.valuesChanged(&params->shader);
+  goTo(*params);
 }
 
 void ViewerWidget::save() {
@@ -433,10 +423,6 @@ void ViewerWidget::save() {
   if (!str.isEmpty()) {
     saveToFile(str);
   }
-}
-
-void ViewerWidget::zoomIn() {
-  renderer.zoom(0.5, move_x, move_y, false);
 }
 
 void ViewerWidget::smoothZoomIn() { renderer.smooth_zoom_in(); }
@@ -571,6 +557,11 @@ void ViewerWidget::updateFrame() {
   auto progress = renderer.get_progress();
   progressChanged(progress);
 
+  if (pending_resize && !progress.animating) {
+    doResize(width(), height());
+    calculate();
+  }
+
   if (reportView() && !progress.calculating && !progress.animating)
     renderingTimer.stop();
 }
@@ -585,15 +576,6 @@ void ViewerWidget::animateToHere() {
 }
 
 void ViewerWidget::zoomAtCursor() { renderer.zoom_at_cursor(); }
-
-void ViewerWidget::renderingFinishedSlot() {
-  // Is a resize pending?
-  if (pending_resize) {
-    // We don't resize the image whilst animating, but we can do it
-    // in between animation frames
-    doResize(width(), height());
-  }
-}
 
 void ViewerWidget::stopAnimations() {
   renderer.cancel_animations();
@@ -613,9 +595,13 @@ void ViewerWidget::setFastestAnimation() {
 }
 
 void ViewerWidget::enableOversampling(bool checked) {
-  QResizeEvent s(size(), size());
+  // The mouse uses the new scale immediately, so the image can't wait for an
+  // animation to finish
+  if (renderer.get_progress().animating)
+    renderer.cancel_animations();
   imageScale = checked ? 2.0 : 1.0;
-  resizeEvent(&s);
+  doResize(width(), height());
+  calculate();
 }
 
 void ViewerWidget::enableAutoGradient(bool checked) {
@@ -665,9 +651,9 @@ void ViewerWidget::updateColourControls() {
   controlPanel.valuesChanged(&params);
 }
 
-void ViewerWidget::animation_finished(
-    const fractals::calculation_metrics &metrics) {
-  // TODO
+void ViewerWidget::animation_finished(const fractals::calculation_metrics &) {
+  // Required by view_listener, but AnimatedRenderer doesn't pass this on. Use
+  // updateFrame() to find out when an animation has finished.
 }
 
 void ViewerWidget::showOrbits(bool checked) {

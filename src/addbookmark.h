@@ -7,6 +7,7 @@ namespace Ui {
 class AddBookmark;
 }
 
+// Asks for the name of a new bookmark
 class AddBookmark : public QDialog
 {
     Q_OBJECT
@@ -14,6 +15,7 @@ class AddBookmark : public QDialog
 public:
     explicit AddBookmark(QWidget *parent = nullptr);
     ~AddBookmark();
+    // Can contain '/' to put the bookmark in a submenu
     QString getName() const;
 
   private:

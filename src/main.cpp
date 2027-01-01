@@ -2,9 +2,13 @@
 
 #include <QApplication>
 
+#include <cstdio>
+
 int main(int argc, char *argv[])
 {
-  fclose(stderr); // Get rid of unacceptable Apple stderr noise
+  // macOS writes a lot of irrelevant messages to stderr. This hides all errors, on
+  // every platform, including Qt's warnings, so remove it when debugging.
+  fclose(stderr);
   QApplication a(argc, argv);
 #ifdef Q_OS_MACOS
   // This names the directory of the user's bookmarks. It defaults to the name

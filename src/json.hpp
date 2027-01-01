@@ -1,3 +1,6 @@
+// Converts views to and from JSON, for bookmarks, saved images and the clipboard.
+
+#pragma once
 #include "nlohmann/json_fwd.hpp"
 #include "view_parameters.hpp"
 

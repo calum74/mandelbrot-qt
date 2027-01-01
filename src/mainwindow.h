@@ -3,16 +3,17 @@
 
 #include "calculation_metrics.hpp"
 #include "calculation_progress.hpp"
-#include "mandelbrot_fwd.hpp"
+#include "fractal.hpp"
 #include "view_parameters.hpp"
 #include <QAction>
 #include <QActionGroup>
-#include <QEvent>
 #include <QFile>
 #include <QMainWindow>
 #include <QPointer>
 
-class Bookmark;
+#include <memory>
+#include <vector>
+
 class GoToDialog;
 class QLabel;
 class QProgressBar;
@@ -24,6 +25,7 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+// The bookmarks, which are shared by all windows
 struct SharedBookmarks {
   std::vector<fractals::view_parameters> userAddedBookmarks;
   std::vector<fractals::view_parameters> builtinBookmarks;
@@ -33,11 +35,15 @@ struct SharedBookmarks {
   bool backupNeeded = false;
 };
 
-class MainWindow : public QMainWindow
-{
-    Q_OBJECT
+/*
+  A window with the menus, bookmarks and status bar. Its central widget is a
+  ViewerWidget, which displays the fractal and does most of the menu commands.
+*/
+class MainWindow : public QMainWindow {
+  Q_OBJECT
 
 public:
+  // `bookmarks` are from an existing window, or null to load them from files
   MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks = {},
              QWidget *parent = nullptr);
   ~MainWindow();
@@ -48,14 +54,15 @@ public slots:
   void completed(fractals::calculation_metrics metrics);
   void progressChanged(fractals::calculation_progress progress);
   void openGoToDialog();
-  void changeFractal(class ChangeFractalAction *src,
-                     const fractals::fractal &fractal);
+  // The user chose a fractal from the menu
+  void changeFractal(const fractals::fractal &fractal);
+  // The viewer has changed the fractal, so update the menu
   void fractalChanged(const char *name);
-  void cancelAnimations();
   void addBookmark();
   void newWindow();
 
   void shadingChanged(bool checked);
+  // Recreates the bookmarks menu, because other windows can add bookmarks
   void reloadBookmarks();
 
 private:
@@ -64,15 +71,17 @@ private:
   QActionGroup fractalsActionGroup;
   QActionGroup zoomSpeedActionGroup;
   QActionGroup threadingActionGroup;
-  qsizetype initialBookmarksMenuSize;  // Used when constructing the bookmarks menu
+  // The number of items in the bookmarks menu that aren't bookmarks
+  qsizetype initialBookmarksMenuSize;
 
-  void addBookmarkToList(const fractals::view_parameters &params, bool isUser,
-                     bool isBuiltin);
+  // Creates submenus for the parts of the title that are separated by '/'
   void addBookmarkToMenu(const fractals::view_parameters &params);
 
   std::shared_ptr<SharedBookmarks> bookmarks;
 
-  void loadBookmarks(QFile &&file, bool isUser, bool isBuiltin);
+  // Adds the bookmarks in a file to the user's bookmarks, or to the builtin ones.
+  // Does nothing if the file doesn't exist.
+  void loadBookmarks(QFile &&file, bool isUser);
   void saveBookmarks();
   // Copies the bookmarks file if needed. Returns false if there was an error.
   bool backupBookmarks();
@@ -102,15 +111,15 @@ private:
   void updateProgressStack();
 };
 
+// A menu item that selects a fractal
 class ChangeFractalAction : public QAction {
   Q_OBJECT
 public:
-  ChangeFractalAction(const char *name,
-                      const fractals::fractal &fractal, bool checked);
+  ChangeFractalAction(const char *name, const fractals::fractal &fractal,
+                      bool checked);
 
 signals:
-  void changeFractal(ChangeFractalAction *src,
-                     const fractals::fractal &);
+  void changeFractal(const fractals::fractal &);
 
 private slots:
   void select(bool checked);
@@ -119,6 +128,7 @@ private:
   const fractals::fractal &fractal;
 };
 
+// A menu item that goes to a bookmark
 class Bookmark : public QAction {
   Q_OBJECT
 public:

@@ -50,6 +50,7 @@ On a Mac, use `Cmd` instead of `Ctrl`.
 | `B` | Add a bookmark |
 | `Ctrl+G` | Go to: shows the current coordinates, and lets you change them |
 | `Ctrl+C` | Copy the image and its coordinates |
+| `Ctrl+V` | Go to the coordinates that you copied |
 | `Ctrl+S` / `Ctrl+O` | Save an image / open a saved image at the same position |
 | `Shift+S` | Quick save to your desktop, or to your Pictures folder in the Mac App Store version |
 | `Ctrl+N` | New window |

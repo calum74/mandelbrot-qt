@@ -1,7 +1,6 @@
 #include "gotodialog.h"
 #include "ui_gotodialog.h"
 #include <QPushButton>
-#include <iomanip>
 #include <sstream>
 
 GoToDialog::GoToDialog(QWidget *parent)

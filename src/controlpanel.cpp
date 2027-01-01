@@ -1,9 +1,16 @@
 #include "controlpanel.h"
 #include "ui_controlpanel.h"
 
+#include <cmath>
+#include <sstream>
+
 ControlPanel::ControlPanel(QWidget *parent)
     : QDialog(parent), ui(new Ui::ControlPanel) {
   ui->setupUi(this);
+
+  // Sliders only have integer values. The offset is in tenths. The others that go
+  // up to 100 are a percentage of the maximum, which is 2 for brightness, 2π for
+  // the direction of the light and π/2 (overhead) for its incline.
   ui->colourSeedSpin->setRange(0, 1000000);
   ui->colourGradientSlider->setRange(1, 2500);
   ui->colourOffsetSlider->setRange(0, 1000);

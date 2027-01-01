@@ -61,8 +61,6 @@ jobs:
             c_compiler: gcc  
           - os: macos-latest
             c_compiler: cl
-          - os: macos-latest
-            qt_version: 5.15
 
     steps:
     - uses: actions/checkout@v4

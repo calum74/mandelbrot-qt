@@ -3,66 +3,34 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+# 6.3 added qt_generate_deploy_app_script
+find_package(Qt6 6.3 REQUIRED COMPONENTS Widgets)
 
 include_directories(../mandelbrot/include)
 include_directories(../json/include)
 link_libraries(mandelbrot)
-
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        addbookmark.h
-        addbookmark.cpp
-        addbookmark.ui
-        BackgroundTask.hpp
-        ViewerWidget.h
-        ViewerWidget.cpp
-        gotodialog.h
-        gotodialog.cpp
-        json.cpp
-        json.hpp
-)
 
 set(MACOSX_BUNDLE_ICON_FILE icon.icns)
 set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/icon.icns")
 
 set_source_files_properties(${app_icon_macos} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-
 qt_add_executable(mandelbrot-qt
-        MANUAL_FINALIZATION
-        MACOSX_BUNDLE
-        ${app_icon_macos}
-        ${PROJECT_SOURCES}
-        ViewerWidget.h ViewerWidget.cpp
-        gotodialog.h gotodialog.cpp gotodialog.ui
-        resources.qrc
-        controlpanel.h controlpanel.cpp controlpanel.ui
-    )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET mandelbrot-qt APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
-else()
-    if(ANDROID)
-        add_library(mandelbrot-qt SHARED
-            ${PROJECT_SOURCES}
-        )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-    else()
-        add_executable(mandelbrot-qt
-            ${PROJECT_SOURCES}
-        )
-    endif()
-endif()
+    MANUAL_FINALIZATION
+    MACOSX_BUNDLE
+    ${app_icon_macos}
+    main.cpp
+    mainwindow.h mainwindow.cpp mainwindow.ui
+    addbookmark.h addbookmark.cpp addbookmark.ui
+    controlpanel.h controlpanel.cpp controlpanel.ui
+    gotodialog.h gotodialog.cpp gotodialog.ui
+    ViewerWidget.h ViewerWidget.cpp
+    BackgroundTask.hpp
+    json.hpp json.cpp
+    resources.qrc
+)
 
-target_link_libraries(mandelbrot-qt PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(mandelbrot-qt PRIVATE Qt6::Widgets)
 
 set(BUNDLE_IDENTIFIER "io.github.calum74.mandelbrot-qt" CACHE STRING
     "Bundle identifier of the macOS app")
@@ -130,9 +98,7 @@ install(TARGETS mandelbrot-qt
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(mandelbrot-qt)
-endif()
+qt_finalize_executable(mandelbrot-qt)
 
 # By default, ad-hoc sign the bundle, otherwise its signature is invalid after
 # deployment and macOS can report a downloaded copy as damaged.
@@ -141,7 +107,7 @@ endif()
 # DEPLOY_TOOL_OPTIONS needs Qt 6.7
 set(MACOS_SIGNING_IDENTITY "-" CACHE STRING "Code signing identity for the macOS package")
 set(deploy_options)
-if(APPLE AND QT_VERSION VERSION_GREATER_EQUAL 6.7)
+if(APPLE AND Qt6_VERSION VERSION_GREATER_EQUAL 6.7)
     if(MACOS_SIGNING_IDENTITY STREQUAL "-")
         set(deploy_options DEPLOY_TOOL_OPTIONS -codesign=-)
     else()

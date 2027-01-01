@@ -117,48 +117,12 @@
     <string>Ctrl+O</string>
    </property>
   </action>
-  <action name="actionSpeed">
-   <property name="text">
-    <string>Speed</string>
-   </property>
-  </action>
-  <action name="actionQuality">
-   <property name="text">
-    <string>Quality</string>
-   </property>
-  </action>
-  <action name="actionExport_image">
-   <property name="text">
-    <string>Export image</string>
-   </property>
-  </action>
-  <action name="actionSave_position">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
-   <property name="text">
-    <string>Save...</string>
-   </property>
-  </action>
   <action name="actionCopy">
    <property name="text">
     <string>Copy</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+C, Meta+C</string>
-   </property>
-  </action>
-  <action name="actionCopy_image">
-   <property name="text">
-    <string>Copy image</string>
-   </property>
-   <property name="shortcut">
-    <string>Meta+C</string>
-   </property>
-  </action>
-  <action name="actionMandelbrot">
-   <property name="text">
-    <string>Mandelbrot</string>
    </property>
   </action>
   <action name="actionIncrease_iterations">
@@ -171,30 +135,12 @@
     <string>Decrease depth</string>
    </property>
   </action>
-  <action name="actionMake_movie">
-   <property name="text">
-    <string>Make movie...</string>
-   </property>
-  </action>
-  <action name="actionColours">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
-   <property name="text">
-    <string>Colours...</string>
-   </property>
-  </action>
   <action name="actionRandomize_palette">
    <property name="text">
     <string>Recolour palette</string>
    </property>
    <property name="shortcut">
     <string>R</string>
-   </property>
-  </action>
-  <action name="actionThreads">
-   <property name="text">
-    <string>Threads</string>
    </property>
   </action>
   <action name="actionHome">
@@ -208,11 +154,6 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
-   </property>
-  </action>
-  <action name="actionQuit">
-   <property name="text">
-    <string>Quit</string>
    </property>
   </action>
   <action name="actionGoTo">
@@ -259,11 +200,6 @@
    </property>
    <property name="shortcut">
     <string>E</string>
-   </property>
-  </action>
-  <action name="actionSave_2">
-   <property name="text">
-    <string>Save...</string>
    </property>
   </action>
   <action name="actionZoom_in">
@@ -366,11 +302,6 @@
    </property>
    <property name="text">
     <string>Single threaded</string>
-   </property>
-  </action>
-  <action name="actionFour_threads">
-   <property name="text">
-    <string>Four threads</string>
    </property>
   </action>
   <action name="actionMax_threads">

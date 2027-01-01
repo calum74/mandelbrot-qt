@@ -3,27 +3,26 @@
 #include "gotodialog.h"
 #include "json.hpp"
 #include "ui_mainwindow.h"
-#include "view_coords.hpp"
 #include <QDir>
 #include <QFile>
 #include <QHBoxLayout>
-#include <QKeyEvent>
 #include <QLabel>
 #include <QProgressBar>
 #include <QSaveFile>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <algorithm>
 #include <cmath>
-#include <iomanip>
 #include <nlohmann/json.hpp>
-#include <sstream>
+#include <optional>
 #include <stdexcept>
+#include <string_view>
 
 MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
                        QWidget *parent)
-    : QMainWindow(parent), ui(new Ui::MainWindow), bookmarks(bookmarks0),
-      fractalsActionGroup(this), zoomSpeedActionGroup(this),
-      threadingActionGroup(this) {
+    : QMainWindow(parent), ui(new Ui::MainWindow), fractalsActionGroup(this),
+      zoomSpeedActionGroup(this), threadingActionGroup(this),
+      bookmarks(bookmarks0) {
   ui->setupUi(this);
   setupStatusBar();
   connect(ui->centralwidget, &ViewerWidget::startCalculating, this,
@@ -47,7 +46,6 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
           &ViewerWidget::decreaseIterations);
 
   ui->actionCopy->setShortcut(QKeySequence::Copy);
-  ui->actionQuit->setShortcut(QKeySequence::Quit);
 
   connect(ui->actionRandomize_palette, &QAction::triggered, ui->centralwidget,
           &ViewerWidget::recolourPalette);
@@ -146,18 +144,14 @@ MainWindow::MainWindow(const std::shared_ptr<SharedBookmarks> &bookmarks0,
 
   if (!bookmarks) {
     bookmarks = std::make_shared<SharedBookmarks>();
-    loadBookmarks(QFile(":/new/prefix1/bookmarks.json"), false, true);
-    loadBookmarks(QFile(findBookmarksFile()), true, false);
-  } else {
-    loadBookmarks(QFile(":/new/prefix1/bookmarks.json"), false, false);
-    for (auto &bm : bookmarks->userAddedBookmarks)
-      addBookmarkToList(bm, false, false);
+    loadBookmarks(QFile(":/new/prefix1/bookmarks.json"), false);
+    loadBookmarks(QFile(findBookmarksFile()), true);
   }
 
   fractalsActionGroup.setExclusionPolicy(
       QActionGroup::ExclusionPolicy::Exclusive);
 
-  // Dynamically populate the fractals menu
+  // The renderer starts with the first fractal in the list
   bool first = true;
   for (auto &[name, f] : ui->centralwidget->listFractals()) {
     auto *action = new ChangeFractalAction(name.c_str(), f, first);
@@ -250,8 +244,7 @@ void MainWindow::setupStatusBar() {
   setStatusText();
 }
 
-void MainWindow::changeFractal(ChangeFractalAction *src,
-                               const fractals::fractal &fractal) {
+void MainWindow::changeFractal(const fractals::fractal &fractal) {
   ui->centralwidget->changeFractal(fractal);
 }
 
@@ -262,7 +255,7 @@ static const char *const statusPrefix = "";
 #endif
 
 void MainWindow::setStatusText(const QString &extra) {
-  // The widget is deleted when the window closes
+  // Null after closeEvent()
   if (ui->centralwidget)
     statusLabel->setText(statusPrefix + ui->centralwidget->fractalName() +
                          extra);
@@ -303,7 +296,6 @@ void MainWindow::completed(fractals::calculation_metrics metrics) {
   calculationCompleted = true;
   updateProgressStack();
 
-  // Extra metrics
   if (ui->actionDeveloper_mode->isChecked()) {
     setStatusText(QString(" (skipped %1%, copied %2%)")
                       .arg(100.0 * metrics.average_skipped_iterations /
@@ -354,11 +346,9 @@ ChangeFractalAction::ChangeFractalAction(const char *name,
 
 void ChangeFractalAction::select(bool checked) {
   if (checked) {
-    changeFractal(this, fractal);
+    changeFractal(fractal);
   }
 }
-
-void MainWindow::cancelAnimations() {}
 
 void MainWindow::fractalChanged(const char *name) {
   for (auto *action : fractalsActionGroup.actions()) {
@@ -368,22 +358,22 @@ void MainWindow::fractalChanged(const char *name) {
 
 Bookmark::Bookmark(const fractals::view_parameters &params) : params(params) {
   connect(this, &QAction::triggered, this, &Bookmark::triggered);
-  auto last = params.title.rfind('/');
 
-  setText(params.title.c_str() + (last >= 0 ? last + 1 : 0));
+  // The rest of the title is displayed by the submenus
+  auto last = params.title.rfind('/');
+  setText(params.title.c_str() + (last == std::string::npos ? 0 : last + 1));
 }
 
-void Bookmark::triggered(bool checked) { selected(&params); }
+void Bookmark::triggered(bool) { selected(&params); }
 
 void MainWindow::addBookmarkToMenu(const fractals::view_parameters &params) {
-  // Split the name of the parameter
   std::string_view name = params.title;
   QMenu *menu = ui->menuBookmarks_2;
 
   for (auto p = name.find('/'); p != name.npos; p = name.find('/')) {
     QString first = std::string(name.substr(0, p)).c_str();
     name = name.substr(p + 1);
-    QMenu *sub = 0;
+    QMenu *sub = nullptr;
     for (auto *action : menu->actions()) {
       if (action->menu() && action->text() == first) {
         sub = action->menu();
@@ -403,30 +393,25 @@ void MainWindow::addBookmarkToMenu(const fractals::view_parameters &params) {
   menu->addAction(bookmark);
 }
 
-void MainWindow::addBookmarkToList(const fractals::view_parameters &params,
-                                   bool isUser, bool isBuiltin) {
-  if (isUser)
-    bookmarks->userAddedBookmarks.push_back(params);
-  if (isBuiltin)
-    bookmarks->builtinBookmarks.push_back(params);
-}
-
 void MainWindow::addBookmark() {
   AddBookmark dialog;
   if (dialog.exec()) {
     fractals::view_parameters params;
     ui->centralwidget->getCoords(params);
     params.title = dialog.getName().toStdString();
-    addBookmarkToList(params, true, false);
+    bookmarks->userAddedBookmarks.push_back(params);
     saveBookmarks();
   }
 }
 
-void MainWindow::loadBookmarks(QFile &&file, bool isUser, bool isBuiltin) {
+void MainWindow::loadBookmarks(QFile &&file, bool isUser) {
   if (!file.exists())
     return;
 
-  // Load as many as possible
+  auto &list =
+      isUser ? bookmarks->userAddedBookmarks : bookmarks->builtinBookmarks;
+
+  // If some of the bookmarks are damaged, still load the others
   int errors = 0;
   QString message;
   if (file.open(QIODevice::ReadOnly)) {
@@ -438,7 +423,7 @@ void MainWindow::loadBookmarks(QFile &&file, bool isUser, bool isBuiltin) {
 
       for (auto &item : data) {
         try {
-          addBookmarkToList(read_json(item), isUser, isBuiltin);
+          list.push_back(read_json(item));
         } catch (const std::exception &) {
           ++errors;
         }
@@ -518,9 +503,11 @@ void MainWindow::newWindow() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *) {
-  delete goToDialog; // Uses the central widget
+  // Closing a window doesn't delete it, so stop its calculations by deleting the
+  // viewer. Messages from the viewer could still arrive, see setStatusText().
+  delete goToDialog; // Uses the viewer
   delete ui->centralwidget;
-  ui->centralwidget = 0;
+  ui->centralwidget = nullptr;
 }
 
 void MainWindow::shadingChanged(bool checked) {
@@ -528,7 +515,6 @@ void MainWindow::shadingChanged(bool checked) {
 }
 
 void MainWindow::reloadBookmarks() {
-  // Reconstruct the bookmarks menu
   auto menu = ui->menuBookmarks_2;
   auto actions = menu->actions();
   for (auto i = initialBookmarksMenuSize; i < actions.size(); ++i)
