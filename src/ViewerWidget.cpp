@@ -290,25 +290,38 @@ void ViewerWidget::recolourPalette() {
 void ViewerWidget::resetCurrentFractal() {
   // This stops the calculation, which can also change the colours
   renderer.view.set_coords(renderer.initial_coords(), false);
-
-  // Restore the default colours, but keep the shading options
-  fractals::shader_parameters params;
-  renderer.colourMap->getParameters(params);
-  params.colour_scheme = fractals::shader_parameters{}.colour_scheme;
-  renderer.colourMap->setParameters(params);
-  renderer.reset_palette();
-  updateColourControls();
+  resetColours();
 
   calculate();
   scheduleUpdate();
   QWidget::update();
 }
 
-void ViewerWidget::changeFractal(const fractals::fractal &fractal) {
-  // Keep the position only if the new fractal has the same coordinates
-  std::string old_family = renderer.fractal_family();
-  renderer.set_fractal(fractal, old_family != fractal.family());
+void ViewerWidget::resetColours() {
+  // Keep the shading options
+  fractals::shader_parameters params;
+  renderer.colourMap->getParameters(params);
+  params.colour_scheme = fractals::shader_parameters{}.colour_scheme;
+  renderer.colourMap->setParameters(params);
+  renderer.reset_palette();
   updateColourControls();
+}
+
+void ViewerWidget::changeFractal(const fractals::fractal &fractal) {
+  // goTo() updates the menu, which calls this after the fractal has already
+  // changed. Keep the colours that it loaded.
+  if (fractal.name() == renderer.fractal_name())
+    return;
+
+  // Keep the position only if the new fractal has the same coordinates.
+  // This stops the calculation, which can also change the colours.
+  renderer.view.set_fractal(
+      fractal, renderer.fractal_family() != fractal.family(), false);
+  resetColours();
+
+  calculate();
+  scheduleUpdate();
+  QWidget::update();
 }
 
 std::vector<std::pair<std::string, const fractals::fractal &>>

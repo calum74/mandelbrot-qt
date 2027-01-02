@@ -122,6 +122,7 @@ public:
 
   // Shows the current colours in the control panel
   void updateColourControls();
+  void resetColours(); // Call this when nothing is being calculated
 
   // These are called on other threads, see view_listener
   void calculation_started(numbers::radius radius, int max_iterations) override;
