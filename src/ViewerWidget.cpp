@@ -612,10 +612,6 @@ void ViewerWidget::enableAutoGradient(bool checked) {
   QWidget::update();
 }
 
-void ViewerWidget::enableSymmetry(bool checked) {
-  renderer.enable_symmetry(checked);
-}
-
 void ViewerWidget::enableOrbitTree(bool checked) {
   renderer.enable_orbit_tree(checked);
 }

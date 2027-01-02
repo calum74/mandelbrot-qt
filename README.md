@@ -61,7 +61,6 @@ On a Mac, use `Cmd` instead of `Ctrl`.
 - The **Bookmarks** menu has some interesting places to start from, as well as the bookmarks that you add.
 - **Rendering > Automatic depth** estimates the maximum number of iterations. If this is too low, the image can contain excess black areas. To control it yourself, turn this off and use "Increase depth" and "Decrease depth".
 - **Rendering > Orbit tree** is on by default. It calculates the image in tiles, which is usually much faster. Turn it off if you prefer the image to get gradually sharper.
-- **Rendering > Use symmetry** speeds up images that look the same when they are rotated by a half or a quarter turn, by copying pixels instead of calculating them. This is approximate, and is off by default because finding the symmetry often takes longer than it saves when "Orbit tree" is on.
 - **Rendering > High quality** calculates, and saves, the image at twice the width and height. This is slower. To change the size of the image in other ways, resize the window.
 - **Rendering > Colour controls...** changes the colours, gradient and lighting.
 
