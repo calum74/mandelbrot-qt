@@ -450,9 +450,12 @@ void ViewerWidget::center() {
 
   center_task.cancel();
   center_search = coords;
-  center_task.submit([this, coords, power = renderer.view.get_fractal_power()](
+  // The reference is null if it's still being calculated, which is slower
+  center_task.submit([this, coords, power = renderer.view.get_fractal_power(),
+                      reference = renderer.view.get_reference_orbit()](
                          std::atomic<bool> &stop) {
-    auto center = fractals::find_rotational_center(coords, power, stop);
+    auto center =
+        fractals::find_rotational_center(coords, power, stop, reference);
     return [this, coords, power, center] {
       center_search.reset();
       // Does nothing if the view has changed in the meantime
